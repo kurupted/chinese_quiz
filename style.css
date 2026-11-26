@@ -3455,6 +3455,25 @@ body.light-theme .sb-tile-tray-wrap {
 .sb-tile.placed {
   border-color: var(--accent-primary);
   background: rgba(99, 102, 241, 0.18);
+  cursor: grab;
+  user-select: none;
+}
+
+.sb-tile.placed:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.sb-tile.placed.dragging {
+  opacity: 0.45;
+  transform: scale(0.95);
+}
+
+.sb-tile.placed.drag-over-before {
+  box-shadow: -3px 0 0 0 #38bdf8, var(--shadow-sm);
+}
+
+.sb-tile.placed.drag-over-after {
+  box-shadow: 3px 0 0 0 #38bdf8, var(--shadow-sm);
 }
 
 .sb-tile.used {

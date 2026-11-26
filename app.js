@@ -3855,13 +3855,35 @@ function renderSentenceBuilderTiles() {
   const showInlinePinyin = state.pinyinSetting === 'always';
   const showTooltipPinyin = state.pinyinSetting === 'on-hover' && !state.isAnswerLocked;
 
-  // Render Tray
+  // Render Tray (placed tiles support click-to-remove AND drag-to-reorder)
   elements.sbTileTray.innerHTML = '';
   if (state.sbSelectedTileIds.length === 0) {
     elements.sbTileTray.innerHTML = '<span class="sb-tray-placeholder">Tap word tiles below to build the Chinese sentence...</span>';
     if (elements.sbTileClearBtn) elements.sbTileClearBtn.style.display = 'none';
   } else {
     if (elements.sbTileClearBtn) elements.sbTileClearBtn.style.display = state.isAnswerLocked ? 'none' : 'inline-flex';
+    let draggedTileId = null;
+
+    const reorderSelectedTiles = (fromId, toId, insertAfter = false) => {
+      if (!fromId || !toId || fromId === toId) return;
+      const ids = [...state.sbSelectedTileIds];
+      const fromIdx = ids.indexOf(fromId);
+      if (fromIdx === -1) return;
+      ids.splice(fromIdx, 1);
+      let toIdx = ids.indexOf(toId);
+      if (toIdx === -1) return;
+      if (insertAfter) toIdx += 1;
+      ids.splice(toIdx, 0, fromId);
+      state.sbSelectedTileIds = ids;
+      renderSentenceBuilderTiles();
+    };
+
+    const clearDropIndicators = () => {
+      elements.sbTileTray.querySelectorAll('.sb-tile.placed').forEach(el => {
+        el.classList.remove('drag-over-before', 'drag-over-after', 'dragging');
+      });
+    };
+
     state.sbSelectedTileIds.forEach(tid => {
       const tile = tileById.get(tid);
       if (!tile) return;
@@ -3869,16 +3891,118 @@ function renderSentenceBuilderTiles() {
       btn.type = 'button';
       btn.className = `sb-tile placed${showTooltipPinyin ? ' has-pinyin-tooltip' : ''}`;
       btn.disabled = state.isAnswerLocked;
+      btn.dataset.tileId = tid;
+      if (!state.isAnswerLocked) btn.draggable = true;
       if (showTooltipPinyin) btn.dataset.pinyinTooltip = tile.pinyin;
       btn.innerHTML = `
         <span class="sb-tile-hanzi">${escapeHtml(tile.hanzi)}</span>
         ${showInlinePinyin ? `<span class="sb-tile-pinyin">${escapeHtml(tile.pinyin)}</span>` : ''}
       `;
+
+      let didTouchDrag = false;
+
       btn.addEventListener('click', () => {
-        if (state.isAnswerLocked) return;
+        if (state.isAnswerLocked || didTouchDrag) {
+          didTouchDrag = false;
+          return;
+        }
         state.sbSelectedTileIds = state.sbSelectedTileIds.filter(id => id !== tid);
         renderSentenceBuilderTiles();
       });
+
+      if (!state.isAnswerLocked) {
+        // Desktop HTML5 Drag & Drop
+        btn.addEventListener('dragstart', (e) => {
+          draggedTileId = tid;
+          btn.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', tid);
+          }
+        });
+
+        btn.addEventListener('dragover', (e) => {
+          if (!draggedTileId || draggedTileId === tid) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          const rect = btn.getBoundingClientRect();
+          const isAfter = e.clientX > rect.left + rect.width / 2;
+          btn.classList.toggle('drag-over-before', !isAfter);
+          btn.classList.toggle('drag-over-after', isAfter);
+        });
+
+        btn.addEventListener('dragleave', () => {
+          btn.classList.remove('drag-over-before', 'drag-over-after');
+        });
+
+        btn.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const fromId = draggedTileId || (e.dataTransfer && e.dataTransfer.getData('text/plain'));
+          const rect = btn.getBoundingClientRect();
+          const isAfter = e.clientX > rect.left + rect.width / 2;
+          clearDropIndicators();
+          draggedTileId = null;
+          reorderSelectedTiles(fromId, tid, isAfter);
+        });
+
+        btn.addEventListener('dragend', () => {
+          clearDropIndicators();
+          draggedTileId = null;
+        });
+
+        // Mobile Touch Drag Reorder
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchTargetId = null;
+        let touchInsertAfter = false;
+
+        btn.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+          didTouchDrag = false;
+          touchTargetId = null;
+        }, { passive: true });
+
+        btn.addEventListener('touchmove', (e) => {
+          if (e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = Math.abs(t.clientX - touchStartX);
+          const dy = Math.abs(t.clientY - touchStartY);
+          if (!didTouchDrag && (dx > 8 || dy > 8)) {
+            didTouchDrag = true;
+            btn.classList.add('dragging');
+          }
+          if (!didTouchDrag) return;
+          e.preventDefault();
+
+          clearDropIndicators();
+          btn.classList.add('dragging');
+          const elUnder = document.elementFromPoint(t.clientX, t.clientY);
+          const targetTile = elUnder ? elUnder.closest('.sb-tile.placed') : null;
+          if (targetTile && targetTile.dataset.tileId && targetTile.dataset.tileId !== tid) {
+            const rect = targetTile.getBoundingClientRect();
+            touchTargetId = targetTile.dataset.tileId;
+            touchInsertAfter = t.clientX > rect.left + rect.width / 2;
+            targetTile.classList.toggle('drag-over-before', !touchInsertAfter);
+            targetTile.classList.toggle('drag-over-after', touchInsertAfter);
+          } else {
+            touchTargetId = null;
+          }
+        }, { passive: false });
+
+        btn.addEventListener('touchend', () => {
+          if (didTouchDrag) {
+            const targetId = touchTargetId;
+            const insertAfter = touchInsertAfter;
+            clearDropIndicators();
+            if (targetId) {
+              reorderSelectedTiles(tid, targetId, insertAfter);
+            }
+          }
+        });
+      }
+
       elements.sbTileTray.appendChild(btn);
     });
   }
