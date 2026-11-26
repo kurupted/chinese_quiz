@@ -15,28 +15,34 @@ An interactive, zero-scroll web application for rapid Mandarin Chinese vocabular
   - **Grammar Explanations**: Instant rule breakdowns, pattern tags, and full structural explanations.
 - **✍️ Sentence Builder (English → Chinese)**: Active production practice across all **618 textbook sentences** with two switchable response styles:
   - **⌨️ Type (Hanzi, Pinyin, Mixed, or Voice)**: Accepts Traditional Hanzi, Pinyin (with or without spaces), mixed Hanzi + Pinyin, or Mandarin voice input (`zh-TW` Web Speech API). Supports **Lenient** or **Strict (1–4)** tone grading, character-by-character diff feedback, and a one-click *"Mark Correct"* override for valid alternative phrasings.
-  - **🧩 Word Tiles**: Segments each sentence into natural vocabulary chunks to tap and assemble in order.
+  - **🧩 Word Tiles**: Segments each sentence into natural vocabulary chunks to tap and assemble in order, with drag-and-drop reordering on desktop and mobile.
   - **💡 3-Step Hint Ladder**: Progressively reveals the grammar pattern, Pinyin initials (or next tile), and characters as needed.
 - **⚡ Mixed Mastery**: Fast-paced combined sprint mixing photo prompts, vocabulary questions, and grammar.
 
-### 2. 📚 Complete Book 1 & Book 2 'A Course in Contemporary Chinese' Curriculum
-- **1,198 Vocabulary Items**: Full vocabulary sets from Lessons 1–15 of both Book 1 and Book 2.
+### 2. 🎮 Arcade Mini-Games
+- **🌧️ Pinyin / Hanzi Rain**: Fast-paced typing defense game for rapid English → Chinese recall.
+  - **Auto-Blast & Target Lock-On**: Falling English or Visual prompts highlight as you type matching Pinyin or Hanzi and automatically blast on exact match.
+  - **Configurable Difficulty**: Choose **Chill / Normal / Turbo** speed, **English** or **Visual** prompts, and **Lenient** or **Strict (1–4)** tone checking using your selected Lesson Pool.
+  - **Combos, High Scores & Review**: 3 lives, up to **×5** combo multipliers (**🔥 FEVER** mode at 10+ streak), persistent Best Score / Best Streak, and a Game Over review list showing both missed and still-falling words with audio playback.
+
+### 3. 📚 Complete Book 1 & Book 2 'A Course in Contemporary Chinese' Curriculum
+- **1,198 Vocabulary Items**: Full vocabulary sets from Lessons 1–15 of both Book 1 and Book 2 (with textbook proper names/character names automatically excluded from Practice & Arcade drills while remaining searchable in Vocabulary Explorer).
 - **Independent Book & Lesson Selectors**:
   - Filter by **All (B1 + B2)**, **Book 1 only**, or **Book 2 only**.
   - Independent lesson grids allowing custom combinations (e.g. Book 1 Lesson 4 + Book 2 Lesson 8).
 
-### 3. 🧠 Smart Study Flow
+### 4. 🧠 Smart Study Flow
 - **Auto-Advance on Correct (✅)**: Fast ~850ms transition on correct answers to keep round momentum.
 - **Manual Advance on Mistakes (❌)**: When an answer is missed, auto-advance pauses so you can study the correct Hanzi, Pinyin, literal translation, and grammar explanation at your own pace before clicking **Next ➔** (or pressing <kbd>Space</kbd> / <kbd>Enter</kbd>).
 - **All-Option Translation Reveal**: Upon answering, all 4 option buttons dynamically expand to show their corresponding Pinyin and English translations (or Hanzi/Pinyin in Chinese $\rightarrow$ English mode).
 
-### 4. 🔊 Audio & Accessibility
+### 5. 🔊 Audio & Accessibility
 - **Mandarin TTS Pronunciation**: Integrated speech synthesis for full sentences and individual vocabulary items.
 - **Web Audio Sound Effects**: Custom synthesized audio cues for correct/incorrect answers.
 - **Pinyin Display Settings**: Toggle between *Always*, *On Mouseover* (floating Pinyin tooltips above word tiles and hover-to-reveal on characters/options), or *On Answer*.
 - **Zero-Scroll Compact Layout**: Responsive glassmorphism interface optimized for single-screen viewports on desktop and mobile.
 
-### 5. 📊 Analytics & Review
+### 6. 📊 Analytics & Review
 - **Round Stats**: Real-time accuracy %, elapsed time, average speed per question, and max streak.
 - **Mistake Retry**: One-click round generation to re-test only the questions you missed.
 - **Interactive Review List**: Filterable table showing all questions, mistake comparisons, full sentences with character Pinyin, literal translations, and audio playback.
@@ -62,7 +68,8 @@ chinese/
 ├── Book 2 vocab and grammar.txt   # Raw textbook source for Book 2
 ├── index.html                     # Application UI structure
 ├── style.css                      # Modern zero-scroll glassmorphic design system
-├── app.js                         # Application state, gameplay loop, TTS & audio engine
+├── app.js                         # Application state, gameplay loop, Sentence Builder, TTS & audio engine
+├── arcade.js                      # Arcade mini-games engine (Pinyin / Hanzi Rain)
 ├── vocab_data.js                  # Compiled vocabulary dataset with image mappings
 ├── vocab_data.json                # JSON vocabulary dataset
 ├── grammar_data.js                # Compiled grammar points & example sentences with Pinyin & translations
