@@ -3688,3 +3688,541 @@ body.light-theme .sb-tile.has-pinyin-tooltip::after {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+
+/* ==========================================================================
+   ARCADE SECTION & PINYIN / HANZI RAIN GAME
+   ========================================================================== */
+.arcade-lobby-card {
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.arcade-lobby-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.arcade-game-card {
+  padding: 1.1rem 1.15rem;
+  border-radius: var(--radius-lg);
+  background: rgba(99, 102, 241, 0.07);
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+body.light-theme .arcade-game-card {
+  background: rgba(79, 70, 229, 0.04);
+  border-color: rgba(79, 70, 229, 0.16);
+}
+
+.arcade-game-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.arcade-game-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 220px;
+}
+
+.arcade-game-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.arcade-game-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: 0.2rem;
+}
+
+.arcade-game-desc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.arcade-best-badges {
+  display: flex;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.arcade-best-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border-glass);
+  min-width: 64px;
+}
+
+body.light-theme .arcade-best-pill {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.best-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.best-val {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--accent-secondary);
+}
+
+.arcade-config-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.arcade-pool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-glass);
+  flex-wrap: wrap;
+}
+
+body.light-theme .arcade-pool-row {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.arcade-pool-info {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.arcade-pool-label {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Rain Active Arena */
+.rain-game-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rain-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+}
+
+.rain-hud-left,
+.rain-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rain-lives {
+  font-size: 1.05rem;
+  letter-spacing: 2px;
+  user-select: none;
+}
+
+.rain-stat-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border-glass);
+}
+
+body.light-theme .rain-stat-pill {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.rain-stat-lbl {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.4px;
+}
+
+.rain-stat-num {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rain-combo-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.22rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: rgba(99, 102, 241, 0.22);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  color: #a5b4fc;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.rain-combo-pill.fever {
+  background: linear-gradient(135deg, #f59e0b, #ec4899);
+  border-color: #fde68a;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+  animation: sbMicPulse 1s infinite;
+}
+
+/* Playfield */
+.rain-playfield {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.12), transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(6, 182, 212, 0.1), transparent 50%),
+    linear-gradient(180deg, rgba(10, 15, 28, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border: 1.5px solid var(--border-glass-bright);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+body.light-theme .rain-playfield {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(79, 70, 229, 0.09), transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(6, 182, 212, 0.08), transparent 50%),
+    linear-gradient(180deg, #e2e8f0 0%, #f8fafc 100%);
+}
+
+.rain-playfield.hit-flash {
+  border-color: var(--error);
+  box-shadow: inset 0 0 36px rgba(239, 68, 68, 0.45);
+}
+
+.rain-drops-layer,
+.rain-fx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rain-danger-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.35), rgba(239, 68, 68, 0.9), rgba(239, 68, 68, 0.35));
+  box-shadow: 0 -2px 12px rgba(239, 68, 68, 0.55);
+  pointer-events: none;
+}
+
+/* Falling Word Drop */
+.rain-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate3d(0, 0, 0);
+  padding: 0.42rem 0.8rem;
+  border-radius: var(--radius-md);
+  background: rgba(22, 32, 58, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  color: #f8fafc;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 210px;
+  will-change: transform;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+body.light-theme .rain-drop {
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.15);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+
+.rain-drop.locked {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.32);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+}
+
+body.light-theme .rain-drop.locked {
+  background: rgba(224, 242, 254, 0.96);
+  border-color: #0284c7;
+}
+
+.rain-drop.danger {
+  border-color: var(--error);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
+}
+
+.rain-drop-thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.rain-drop-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+/* Blast FX Pop */
+.rain-pop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  pointer-events: none;
+  animation: rainPopRise 0.85s ease-out forwards;
+  z-index: 15;
+}
+
+.rain-pop-pts {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #34d399;
+  text-shadow: 0 2px 8px rgba(16, 185, 129, 0.5);
+}
+
+.rain-pop-zh {
+  font-family: var(--font-zh);
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(16, 185, 129, 0.85);
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+@keyframes rainPopRise {
+  0% { opacity: 1; transform: translate(-50%, -40%) scale(0.85); }
+  25% { opacity: 1; transform: translate(-50%, -70%) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -135%) scale(0.96); }
+}
+
+/* Bottom Toast inside Playfield */
+.rain-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.8rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid var(--border-glass-bright);
+  color: #f8fafc;
+  white-space: nowrap;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 20;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.rain-toast.miss {
+  border-color: var(--error-border);
+  color: #fca5a5;
+}
+
+/* Pause & Game Over Overlays */
+.rain-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 13, 20, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 30;
+}
+
+.rain-overlay-card {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.2rem 1.25rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.rain-overlay-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.rain-over-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.rain-over-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.rain-over-stat {
+  padding: 0.45rem;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--border-glass);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+body.light-theme .rain-over-stat {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.rain-missed-section {
+  text-align: left;
+  border-top: 1px solid var(--border-glass);
+  padding-top: 0.5rem;
+}
+
+.rain-missed-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.rain-missed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: 145px;
+  overflow-y: auto;
+}
+
+.rain-missed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.22);
+  font-size: 0.78rem;
+}
+
+.rain-missed-row.in-air {
+  background: rgba(99, 102, 241, 0.1);
+  border-color: rgba(99, 102, 241, 0.26);
+}
+
+.rain-in-air-tag {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  background: rgba(99, 102, 241, 0.22);
+  color: #a5b4fc;
+  vertical-align: middle;
+}
+
+.rain-missed-zh {
+  font-family: var(--font-zh);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rain-missed-py {
+  color: var(--accent-secondary);
+  font-weight: 600;
+}
+
+.rain-missed-en {
+  color: var(--text-secondary);
+}
+
+.rain-overlay-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+
+/* Input Blaster Bar */
+.rain-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius-lg);
+}
+
+.rain-input-field {
+  font-size: 1.05rem;
+}
+
+@media (max-width: 700px) {
+  .arcade-config-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rain-playfield {
+    height: 340px;
+  }
+}

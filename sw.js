@@ -1,13 +1,14 @@
-const CACHE_NAME = 'chinese-practice-v4';
+const CACHE_NAME = 'chinese-practice-v5';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=4',
-  './app.js?v=4',
-  './lesson_metadata.js?v=4',
-  './vocab_data.js?v=4',
-  './grammar_data.js?v=4',
+  './style.css?v=5',
+  './app.js?v=5',
+  './arcade.js?v=5',
+  './lesson_metadata.js?v=5',
+  './vocab_data.js?v=5',
+  './grammar_data.js?v=5',
   './manifest.json',
   './icon.svg',
   './vocab_images/placeholder.svg'

@@ -286,6 +286,7 @@ const elements = {
   resultsScreen: document.getElementById('resultsScreen'),
   vocabScreen: document.getElementById('vocabScreen'),
   grammarScreen: document.getElementById('grammarScreen'),
+  arcadeScreen: document.getElementById('arcadeScreen'),
 
   vocabNavCount: document.getElementById('vocabNavCount'),
   grammarNavCount: document.getElementById('grammarNavCount'),
@@ -939,10 +940,25 @@ function bindLessonModalEvents() {
   });
 }
 
+// Proper names, textbook character names, specific landmarks/streets/cities excluded from Practice & Arcade pools
+// (Still viewable in the Vocabulary Explorer tab; easy to add/remove items here.)
+const EXCLUDED_PROPER_NOUNS = new Set([
+  // Textbook character names & surnames
+  '李明華', '王開文', '陳月美', '馬安同', '田中誠一', '張怡君', '白如玉',
+  '林', '美美', '黃', '高美玲', '李東健', '馬丁', '林愛麗',
+  // Specific schools, streets, landmarks, brands & acronyms
+  '師大（師範大學）', '師大路上', '和平東路', '大安', '故宮博物院',
+  '世貿展覽館', '台北101', '貓空', '陽明山', '玉山', '綠島', '墾丁',
+  '日月潭', '麥當勞', 'KTV', '二號線',
+  // Specific cities
+  '花蓮', '臺南', '臺東', '台中', '高雄市', '台北', '紐約', '首爾', '巴黎', '香港', '上海'
+]);
+
 // Filtered Vocabulary Pool
 function getFilteredPool() {
   if (typeof VOCAB_DATA === 'undefined') return [];
   return VOCAB_DATA.filter(item => {
+    if (EXCLUDED_PROPER_NOUNS.has(item.traditional)) return false;
     const book = item.book || 1;
     if (book === 1) return state.selectedLessonsB1.has(item.lesson);
     if (book === 2) return state.selectedLessonsB2.has(item.lesson);
@@ -969,6 +985,9 @@ function updatePoolStats() {
   const b2Count = pool.filter(w => w.book === 2).length;
   elements.poolStats.innerHTML = `Pool: <strong>${pool.length} vocab</strong> (B1: ${b1Count}, B2: ${b2Count}) • <strong>${grammarPool.length} grammar points</strong>`;
   updateLessonSummaryCard();
+  if (window.arcadeEngine && typeof window.arcadeEngine.updateArcadePoolSummary === 'function') {
+    window.arcadeEngine.updateArcadePoolSummary();
+  }
 }
 
 // Event Bindings
@@ -1197,6 +1216,10 @@ function bindEvents() {
       const prevScreen = getActiveScreenId();
       syncCurrentHistoryState({ scrollY: window.scrollY });
 
+      if (prevScreen === 'arcadeScreen' && target !== 'arcade' && window.arcadeEngine) {
+        window.arcadeEngine.stopRainGame(true);
+      }
+
       if (target === 'practice') {
         if (prevScreen === 'quizScreen') {
           stopQuizClock();
@@ -1204,6 +1227,16 @@ function bindEvents() {
           stopSentenceBuilderVoice();
         }
         switchScreen('setupScreen');
+      } else if (target === 'arcade') {
+        if (prevScreen === 'quizScreen') {
+          stopQuizClock();
+          clearTimeout(state.autoNextTimeout);
+          stopSentenceBuilderVoice();
+        }
+        if (window.arcadeEngine) {
+          window.arcadeEngine.stopRainGame(true);
+        }
+        switchScreen('arcadeScreen');
       } else if (target === 'vocab') {
         if (prevScreen === 'quizScreen') {
           stopQuizClock();
@@ -1454,7 +1487,7 @@ let isHandlingPopState = false;
 let historyScrollTimer = null;
 
 function getActiveScreenId() {
-  return ['setupScreen', 'precacheScreen', 'quizScreen', 'resultsScreen', 'vocabScreen', 'grammarScreen']
+  return ['setupScreen', 'precacheScreen', 'quizScreen', 'resultsScreen', 'vocabScreen', 'grammarScreen', 'arcadeScreen']
     .find(id => elements[id] && elements[id].classList.contains('active')) || 'setupScreen';
 }
 
@@ -1634,7 +1667,7 @@ function switchScreen(screenName, { pushHistory = true, highlightGrammarId = nul
     } catch (e) {}
   }
 
-  ['setupScreen', 'precacheScreen', 'quizScreen', 'resultsScreen', 'vocabScreen', 'grammarScreen'].forEach(id => {
+  ['setupScreen', 'precacheScreen', 'quizScreen', 'resultsScreen', 'vocabScreen', 'grammarScreen', 'arcadeScreen'].forEach(id => {
     if (elements[id]) elements[id].classList.remove('active');
   });
   if (elements[screenName]) {
@@ -1650,6 +1683,9 @@ function switchScreen(screenName, { pushHistory = true, highlightGrammarId = nul
     } else if (target === 'grammar' && screenName === 'grammarScreen') {
       tab.classList.add('active');
       state.activeTab = 'grammar';
+    } else if (target === 'arcade' && screenName === 'arcadeScreen') {
+      tab.classList.add('active');
+      state.activeTab = 'arcade';
     } else if (target === 'practice' && ['setupScreen', 'precacheScreen', 'quizScreen', 'resultsScreen'].includes(screenName)) {
       tab.classList.add('active');
       state.activeTab = 'practice';

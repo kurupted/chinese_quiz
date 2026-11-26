@@ -22,7 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet">
   </noscript>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 
 <body class="dark-theme">
@@ -49,6 +49,10 @@
           <span class="tab-icon">📝</span>
           <span class="tab-label">Grammar</span>
           <span class="tab-badge" id="grammarNavCount">206</span>
+        </button>
+        <button type="button" class="nav-tab-btn" data-tab="arcade">
+          <span class="tab-icon">🎮</span>
+          <span class="tab-label">Arcade</span>
         </button>
       </nav>
 
@@ -671,6 +675,191 @@
         </div>
       </section>
 
+      <!-- SCREEN 7: ARCADE SCREEN (MINI-GAMES) -->
+      <section id="arcadeScreen" class="view-screen">
+        <!-- Arcade Lobby / Game Setup -->
+        <div id="arcadeLobbyView" class="arcade-lobby-card glass-panel">
+          <div class="arcade-lobby-header">
+            <div class="viewer-title-wrap">
+              <span class="viewer-icon">🎮</span>
+              <div>
+                <h2 class="viewer-heading">Chinese Arcade</h2>
+                <p class="viewer-sub">Fast-paced games to train instant English → Chinese recall</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Featured Game Card: Pinyin / Hanzi Rain -->
+          <div class="arcade-game-card">
+            <div class="arcade-game-top">
+              <div class="arcade-game-title-wrap">
+                <span class="arcade-game-icon">🌧️</span>
+                <div>
+                  <h3 class="arcade-game-title">Pinyin / Hanzi Rain</h3>
+                  <p class="arcade-game-desc">English words fall from the sky — type the Pinyin or Hanzi to blast them before they hit the laser line!</p>
+                </div>
+              </div>
+              <div class="arcade-best-badges">
+                <div class="arcade-best-pill">
+                  <span class="best-label">BEST</span>
+                  <span class="best-val" id="rainBestScore">0</span>
+                </div>
+                <div class="arcade-best-pill">
+                  <span class="best-label">STREAK</span>
+                  <span class="best-val" id="rainBestStreak">0</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Rain Config Controls -->
+            <div class="arcade-config-grid">
+              <div class="form-group-compact">
+                <div class="section-label">SPEED</div>
+                <div class="chips-group-compact" id="rainSpeedChips">
+                  <button type="button" class="chip-btn-c" data-rain-speed="chill">🐢 Chill</button>
+                  <button type="button" class="chip-btn-c active" data-rain-speed="normal">⚡ Normal</button>
+                  <button type="button" class="chip-btn-c" data-rain-speed="turbo">🔥 Turbo</button>
+                </div>
+              </div>
+
+              <div class="form-group-compact">
+                <div class="section-label">PROMPTS</div>
+                <div class="chips-group-compact" id="rainPromptChips">
+                  <button type="button" class="chip-btn-c active" data-rain-prompt="english">🇬🇧 English</button>
+                  <button type="button" class="chip-btn-c" data-rain-prompt="visual">📸 Visual</button>
+                </div>
+              </div>
+
+              <div class="form-group-compact">
+                <div class="section-label">TONE CHECK</div>
+                <div class="chips-group-compact" id="rainToneChips">
+                  <button type="button" class="chip-btn-c active" data-rain-tone="lenient">Lenient</button>
+                  <button type="button" class="chip-btn-c" data-rain-tone="strict">Strict (1–4)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Shared Lesson Pool Bar -->
+            <div class="arcade-pool-row">
+              <div class="arcade-pool-info">
+                <span class="arcade-pool-label">📚 Lesson Pool:</span>
+                <span id="arcadePoolSummary">Loading...</span>
+              </div>
+              <button type="button" id="arcadeChooseLessonsBtn" class="sb-ghost-btn">
+                Choose Lessons ➔
+              </button>
+            </div>
+
+            <div class="action-footer-compact" style="margin-top: 0.4rem;">
+              <button type="button" id="startRainBtn" class="primary-btn-compact pulse-glow">
+                <span>🌧️ Play Pinyin / Hanzi Rain</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Pinyin / Hanzi Rain Arena -->
+        <div id="rainGameView" class="rain-game-wrapper" style="display: none;">
+          <!-- Arcade HUD -->
+          <div class="rain-hud glass-panel">
+            <div class="rain-hud-left">
+              <div class="rain-lives" id="rainLives" aria-label="Lives">❤️❤️❤️</div>
+              <div class="rain-stat-pill">
+                <span class="rain-stat-lbl">SCORE</span>
+                <span class="rain-stat-num" id="rainScore">0</span>
+              </div>
+              <div class="rain-combo-pill" id="rainComboPill">×1</div>
+            </div>
+            <div class="rain-hud-right">
+              <div class="rain-stat-pill">
+                <span class="rain-stat-lbl">🔥</span>
+                <span class="rain-stat-num" id="rainStreak">0</span>
+              </div>
+              <div class="rain-stat-pill">
+                <span class="rain-stat-lbl">LVL</span>
+                <span class="rain-stat-num" id="rainLevel">1</span>
+              </div>
+              <button type="button" id="rainPauseBtn" class="icon-btn-compact" title="Pause (Esc)" aria-label="Pause">⏸️</button>
+              <button type="button" id="rainQuitBtn" class="icon-btn-compact" title="Exit to Arcade" aria-label="Exit">✕</button>
+            </div>
+          </div>
+
+          <!-- Falling Sky Playfield -->
+          <div class="rain-playfield glass-panel" id="rainPlayfield">
+            <div class="rain-drops-layer" id="rainDropsLayer"></div>
+            <div class="rain-fx-layer" id="rainFxLayer"></div>
+            <div class="rain-danger-line"></div>
+
+            <!-- Last Blasted / Missed Toast -->
+            <div class="rain-toast" id="rainToast" style="display: none;"></div>
+
+            <!-- Pause Overlay -->
+            <div class="rain-overlay" id="rainPauseOverlay" style="display: none;">
+              <div class="rain-overlay-card glass-panel">
+                <div class="rain-overlay-icon">⏸️</div>
+                <h3>Paused</h3>
+                <div class="rain-overlay-actions">
+                  <button type="button" id="rainResumeBtn" class="primary-btn-c">▶ Resume</button>
+                  <button type="button" id="rainPauseQuitBtn" class="ghost-btn-c">Exit to Arcade</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div class="rain-overlay" id="rainGameOverOverlay" style="display: none;">
+              <div class="rain-overlay-card glass-panel rain-gameover-card">
+                <div class="rain-overlay-icon" id="rainOverIcon">🌧️</div>
+                <h3 id="rainOverTitle">Game Over!</h3>
+                <p class="rain-over-sub" id="rainOverSub">Nice reflexes!</p>
+
+                <div class="rain-over-stats">
+                  <div class="rain-over-stat">
+                    <span class="stat-num-c" id="rainOverScore">0</span>
+                    <span class="stat-label-c">Score</span>
+                  </div>
+                  <div class="rain-over-stat">
+                    <span class="stat-num-c" id="rainOverBlasted">0</span>
+                    <span class="stat-label-c">Blasted</span>
+                  </div>
+                  <div class="rain-over-stat">
+                    <span class="stat-num-c" id="rainOverStreak">0</span>
+                    <span class="stat-label-c">Best Streak</span>
+                  </div>
+                </div>
+
+                <div class="rain-missed-section" id="rainMissedSection" style="display: none;">
+                  <div class="rain-missed-label">Words That Got Away</div>
+                  <div class="rain-missed-list" id="rainMissedList"></div>
+                </div>
+
+                <div class="rain-overlay-actions">
+                  <button type="button" id="rainPlayAgainBtn" class="primary-btn-c pulse-glow">🔄 Play Again</button>
+                  <button type="button" id="rainBackLobbyBtn" class="ghost-btn-c">⚙️ Arcade Setup</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Typing Blaster Bar -->
+          <div class="rain-input-bar glass-panel">
+            <input
+              type="text"
+              id="rainInput"
+              class="sb-text-input rain-input-field"
+              placeholder="Type Pinyin or Hanzi to blast falling words..."
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+            />
+            <button type="button" id="rainClearBtn" class="sb-ghost-btn" title="Clear input (Esc)">Clear</button>
+          </div>
+          <div class="keyboard-hints-compact">
+            <span>Auto-blasts on exact match • <kbd>Enter</kbd> clear/submit • <kbd>Esc</kbd> clear or pause</span>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -744,10 +933,11 @@
   </div>
 
   <!-- Scripts -->
-  <script src="lesson_metadata.js?v=4"></script>
-  <script src="vocab_data.js?v=4"></script>
-  <script src="grammar_data.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="lesson_metadata.js?v=5"></script>
+  <script src="vocab_data.js?v=5"></script>
+  <script src="grammar_data.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+  <script src="arcade.js?v=5"></script>
 </body>
 
 </html>
