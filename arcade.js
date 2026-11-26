@@ -16,7 +16,6 @@
 
   const rainState = {
     speed: 'normal',       // 'chill' | 'normal' | 'turbo'
-    promptMode: 'english', // 'english' | 'visual'
     toneMode: 'lenient',   // 'lenient' | 'strict'
     bestScore: 0,
     bestStreak: 0,
@@ -51,7 +50,6 @@
     els.rainBestScore = document.getElementById('rainBestScore');
     els.rainBestStreak = document.getElementById('rainBestStreak');
     els.rainSpeedChips = document.querySelectorAll('#rainSpeedChips .chip-btn-c');
-    els.rainPromptChips = document.querySelectorAll('#rainPromptChips .chip-btn-c');
     els.rainToneChips = document.querySelectorAll('#rainToneChips .chip-btn-c');
     els.arcadePoolSummary = document.getElementById('arcadePoolSummary');
     els.arcadeChooseLessonsBtn = document.getElementById('arcadeChooseLessonsBtn');
@@ -96,7 +94,6 @@
       if (!raw) return;
       const d = JSON.parse(raw);
       if (d.speed && SPEED_PRESETS[d.speed]) rainState.speed = d.speed;
-      if (d.promptMode === 'english' || d.promptMode === 'visual') rainState.promptMode = d.promptMode;
       if (d.toneMode === 'lenient' || d.toneMode === 'strict') rainState.toneMode = d.toneMode;
       if (typeof d.bestScore === 'number') rainState.bestScore = d.bestScore;
       if (typeof d.bestStreak === 'number') rainState.bestStreak = d.bestStreak;
@@ -107,7 +104,6 @@
     try {
       localStorage.setItem(RAIN_STORAGE_KEY, JSON.stringify({
         speed: rainState.speed,
-        promptMode: rainState.promptMode,
         toneMode: rainState.toneMode,
         bestScore: rainState.bestScore,
         bestStreak: rainState.bestStreak
@@ -122,9 +118,6 @@
     if (els.rainSpeedChips) {
       els.rainSpeedChips.forEach(c => c.classList.toggle('active', c.dataset.rainSpeed === rainState.speed));
     }
-    if (els.rainPromptChips) {
-      els.rainPromptChips.forEach(c => c.classList.toggle('active', c.dataset.rainPrompt === rainState.promptMode));
-    }
     if (els.rainToneChips) {
       els.rainToneChips.forEach(c => c.classList.toggle('active', c.dataset.rainTone === rainState.toneMode));
     }
@@ -133,11 +126,7 @@
 
   function getRainPool() {
     if (typeof getFilteredPool !== 'function') return [];
-    let pool = getFilteredPool().filter(v => v.traditional && v.pinyin && v.english);
-    if (rainState.promptMode === 'visual') {
-      pool = pool.filter(v => v.isVisual || v.localImage || v.photoUrl);
-    }
-    return pool;
+    return getFilteredPool().filter(v => v.traditional && v.pinyin && v.english);
   }
 
   function updateArcadePoolSummary() {
@@ -146,8 +135,7 @@
     const b1 = typeof state !== 'undefined' ? state.selectedLessonsB1.size : 0;
     const b2 = typeof state !== 'undefined' ? state.selectedLessonsB2.size : 0;
     const totalLessons = b1 + b2;
-    const label = rainState.promptMode === 'visual' ? 'visual words' : 'words';
-    els.arcadePoolSummary.innerHTML = `<strong>${pool.length} ${label}</strong> across ${totalLessons} lesson${totalLessons === 1 ? '' : 's'}`;
+    els.arcadePoolSummary.innerHTML = `<strong>${pool.length} words</strong> across ${totalLessons} lesson${totalLessons === 1 ? '' : 's'}`;
   }
 
   // Build normalized matching metadata for a vocab item
@@ -325,14 +313,7 @@
 
     const dropEl = document.createElement('div');
     dropEl.className = 'rain-drop';
-    if (rainState.promptMode === 'visual' && target.imageSrc) {
-      dropEl.innerHTML = `
-        <img src="${escapeHtml(target.imageSrc)}" alt="" class="rain-drop-thumb" referrerpolicy="no-referrer" />
-        <span class="rain-drop-text">${escapeHtml(target.english)}</span>
-      `;
-    } else {
-      dropEl.innerHTML = `<span class="rain-drop-text">${escapeHtml(target.english)}</span>`;
-    }
+    dropEl.innerHTML = `<span class="rain-drop-text">${escapeHtml(target.english)}</span>`;
 
     els.rainDropsLayer.appendChild(dropEl);
 
@@ -514,9 +495,7 @@
   function startRainGame() {
     const pool = getRainPool();
     if (pool.length === 0) {
-      alert(rainState.promptMode === 'visual'
-        ? 'No visual words found in your selected lessons. Try switching Prompts to English or selecting more lessons.'
-        : 'Please select at least one lesson with vocabulary words first.');
+      alert('Please select at least one lesson with vocabulary words first.');
       return;
     }
 
@@ -674,16 +653,6 @@
       els.rainSpeedChips.forEach(chip => {
         chip.addEventListener('click', () => {
           rainState.speed = chip.dataset.rainSpeed;
-          saveRainPrefs();
-          syncLobbyUI();
-        });
-      });
-    }
-
-    if (els.rainPromptChips) {
-      els.rainPromptChips.forEach(chip => {
-        chip.addEventListener('click', () => {
-          rainState.promptMode = chip.dataset.rainPrompt;
           saveRainPrefs();
           syncLobbyUI();
         });

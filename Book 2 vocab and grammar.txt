@@ -409,7 +409,7 @@ to cook / to boil	煮	zhǔ	10
 dining room	飯廳	fàn tīng	10
 door	門	mén	10
 dumplings	餃子	jiǎo zi	10
-filling (food)	餡兒	xiàn ér	10
+filling (food)	餡	xiàn	10
 flat	扁	biǎn	10
 food	食物	shí wù	10
 glass	玻璃	bō lí	10
