@@ -13,6 +13,10 @@ An interactive, zero-scroll web application for rapid Mandarin Chinese vocabular
   - **Character-by-Character Pinyin Grid**: Spaced layout aligning tone-marked Pinyin directly underneath each Hanzi character.
   - **Literal Sentence Translations**: Somewhat literal English translations displayed immediately upon answering (right/wrong feedback toast), in the end-of-round review list, and inside the Grammar Reference tab.
   - **Grammar Explanations**: Instant rule breakdowns, pattern tags, and full structural explanations.
+- **✍️ Sentence Builder (English → Chinese)**: Active production practice across all **618 textbook sentences** with two switchable response styles:
+  - **⌨️ Type (Hanzi, Pinyin, Mixed, or Voice)**: Accepts Traditional Hanzi, Pinyin (with or without spaces), mixed Hanzi + Pinyin, or Mandarin voice input (`zh-TW` Web Speech API). Supports **Lenient** or **Strict (1–4)** tone grading, character-by-character diff feedback, and a one-click *"Mark Correct"* override for valid alternative phrasings.
+  - **🧩 Word Tiles**: Segments each sentence into natural vocabulary chunks to tap and assemble in order.
+  - **💡 3-Step Hint Ladder**: Progressively reveals the grammar pattern, Pinyin initials (or next tile), and characters as needed.
 - **⚡ Mixed Mastery**: Fast-paced combined sprint mixing photo prompts, vocabulary questions, and grammar.
 
 ### 2. 📚 Complete Book 1 & Book 2 'A Course in Contemporary Chinese' Curriculum
@@ -29,7 +33,7 @@ An interactive, zero-scroll web application for rapid Mandarin Chinese vocabular
 ### 4. 🔊 Audio & Accessibility
 - **Mandarin TTS Pronunciation**: Integrated speech synthesis for full sentences and individual vocabulary items.
 - **Web Audio Sound Effects**: Custom synthesized audio cues for correct/incorrect answers.
-- **Pinyin Display Settings**: Toggle between *Always*, *On Answer*, or *Hidden*.
+- **Pinyin Display Settings**: Toggle between *Always*, *On Mouseover* (floating Pinyin tooltips above word tiles and hover-to-reveal on characters/options), or *On Answer*.
 - **Zero-Scroll Compact Layout**: Responsive glassmorphism interface optimized for single-screen viewports on desktop and mobile.
 
 ### 5. 📊 Analytics & Review
@@ -45,7 +49,8 @@ An interactive, zero-scroll web application for rapid Mandarin Chinese vocabular
 | --- | --- |
 | <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>4</kbd> | Select Option 1, 2, 3, or 4 |
 | <kbd>A</kbd> / <kbd>B</kbd> / <kbd>C</kbd> / <kbd>D</kbd> | Select Option A, B, C, or D |
-| <kbd>Space</kbd> or <kbd>Enter</kbd> | Advance to Next Question |
+| <kbd>Enter</kbd> | Check Answer (Sentence Builder) or Advance to Next Question |
+| <kbd>Space</kbd> | Advance to Next Question (after grading) |
 
 ---
 

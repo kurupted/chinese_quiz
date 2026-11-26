@@ -12,11 +12,21 @@ const state = {
   selectedLessonsB1: new Set(), // Book 1: 1..15
   selectedLessonsB2: new Set(), // Book 2: 1..15
   modalBook: 1, // Active book tab inside lesson picker modal (1 or 2)
-  mode: 'photo', // 'photo' | 'zh2en' | 'en2zh' | 'grammar' | 'mixed'
+  mode: 'photo', // 'photo' | 'zh2en' | 'en2zh' | 'grammar' | 'sentence_builder' | 'mixed'
   questionCount: 10,
-  pinyinSetting: 'on-answer', // 'always' | 'on-answer' | 'hidden'
+  pinyinSetting: 'on-answer', // 'always' | 'on-hover' | 'on-answer'
+  sbInputStyle: 'type', // 'type' | 'tiles'
+  sbToneMode: 'lenient', // 'lenient' | 'strict'
   soundEnabled: true,
   theme: 'dark',
+
+  // Sentence Builder Active Question State
+  sbHintLevel: 0,
+  sbRevealedCount: 0,
+  sbTiles: [],
+  sbSelectedTileIds: [],
+  sbSpeechRecognition: null,
+  sbIsListening: false,
 
   // Active Round State
   roundItems: [],
@@ -286,6 +296,10 @@ const elements = {
   themeToggleBtns: document.querySelectorAll('.theme-toggle-btn'),
 
   modeCards: document.querySelectorAll('.mode-card-compact'),
+  sbSetupOptions: document.getElementById('sbSetupOptions'),
+  sbInputStyleChips: document.querySelectorAll('#sbInputStyleChips .chip-btn-c'),
+  sbToneCheckGroup: document.getElementById('sbToneCheckGroup'),
+  sbToneModeChips: document.querySelectorAll('#sbToneModeChips .chip-btn-c'),
   questionChips: document.querySelectorAll('#questionCountChips .chip-btn-c'),
   pinyinChips: document.querySelectorAll('#pinyinChips .chip-btn-c'),
   openLessonModalBtn: document.getElementById('openLessonModalBtn'),
@@ -377,6 +391,30 @@ const elements = {
   grammarEnglishHint: document.getElementById('grammarEnglishHint'),
   grammarAudioBtn: document.getElementById('grammarAudioBtn'),
 
+  sentenceBuilderContainer: document.getElementById('sentenceBuilderContainer'),
+  sbBookLessonTag: document.getElementById('sbBookLessonTag'),
+  sbInlineModeToggle: document.getElementById('sbInlineModeToggle'),
+  sbMiniToggles: document.querySelectorAll('#sbInlineModeToggle .sb-mini-toggle'),
+  sbEnglishPrompt: document.getElementById('sbEnglishPrompt'),
+  sbHintBox: document.getElementById('sbHintBox'),
+  sbResultReveal: document.getElementById('sbResultReveal'),
+  sbRevealSentence: document.getElementById('sbRevealSentence'),
+  sbUserEcho: document.getElementById('sbUserEcho'),
+  sbAudioBtn: document.getElementById('sbAudioBtn'),
+  sbTypeArea: document.getElementById('sbTypeArea'),
+  sbTextInput: document.getElementById('sbTextInput'),
+  sbMicBtn: document.getElementById('sbMicBtn'),
+  sbInputSubhint: document.getElementById('sbInputSubhint'),
+  sbTilesArea: document.getElementById('sbTilesArea'),
+  sbTileTray: document.getElementById('sbTileTray'),
+  sbTileClearBtn: document.getElementById('sbTileClearBtn'),
+  sbTileBank: document.getElementById('sbTileBank'),
+  sbControlsRow: document.getElementById('sbControlsRow'),
+  sbHintBtn: document.getElementById('sbHintBtn'),
+  sbRevealBtn: document.getElementById('sbRevealBtn'),
+  sbCheckBtn: document.getElementById('sbCheckBtn'),
+  keyboardHintsCompact: document.getElementById('keyboardHintsCompact'),
+
   promptInstruction: document.getElementById('promptInstruction'),
   optionsGrid: document.getElementById('optionsGrid'),
   feedbackBanner: document.getElementById('feedbackBanner'),
@@ -419,6 +457,8 @@ function saveSettings() {
       mode: state.mode,
       questionCount: state.questionCount,
       pinyinSetting: state.pinyinSetting,
+      sbInputStyle: state.sbInputStyle,
+      sbToneMode: state.sbToneMode,
       soundEnabled: state.soundEnabled,
       theme: state.theme
     };
@@ -441,7 +481,11 @@ function loadSettings() {
       }
       if (data.mode) state.mode = data.mode;
       if (data.questionCount !== undefined) state.questionCount = data.questionCount;
-      if (data.pinyinSetting) state.pinyinSetting = data.pinyinSetting;
+      if (data.pinyinSetting) {
+        state.pinyinSetting = data.pinyinSetting === 'hidden' ? 'on-answer' : data.pinyinSetting;
+      }
+      if (data.sbInputStyle === 'type' || data.sbInputStyle === 'tiles') state.sbInputStyle = data.sbInputStyle;
+      if (data.sbToneMode === 'lenient' || data.sbToneMode === 'strict') state.sbToneMode = data.sbToneMode;
       if (typeof data.soundEnabled === 'boolean') state.soundEnabled = data.soundEnabled;
       if (data.theme) state.theme = data.theme;
       return true;
@@ -550,6 +594,8 @@ function init() {
   elements.modeCards.forEach(c => c.classList.toggle('active', c.dataset.mode === state.mode));
   elements.questionChips.forEach(c => c.classList.toggle('active', c.dataset.count == state.questionCount || (c.dataset.count === 'all' && state.questionCount === 'all')));
   elements.pinyinChips.forEach(c => c.classList.toggle('active', c.dataset.pinyin === state.pinyinSetting));
+  syncSentenceBuilderSetupUI();
+  initSpeechRecognition();
 
   updateSoundUI();
   updateThemeUI();
@@ -934,9 +980,115 @@ function bindEvents() {
       elements.modeCards.forEach(c => c.classList.remove('active'));
       card.classList.add('active');
       state.mode = card.dataset.mode;
+      syncSentenceBuilderSetupUI();
       saveSettings();
     });
   });
+
+  // Sentence Builder setup options
+  if (elements.sbInputStyleChips) {
+    elements.sbInputStyleChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        state.sbInputStyle = chip.dataset.sbStyle;
+        syncSentenceBuilderSetupUI();
+        saveSettings();
+      });
+    });
+  }
+
+  if (elements.sbToneModeChips) {
+    elements.sbToneModeChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        state.sbToneMode = chip.dataset.sbTone;
+        syncSentenceBuilderSetupUI();
+        saveSettings();
+      });
+    });
+  }
+
+  // Sentence Builder in-quiz controls
+  if (elements.sbMiniToggles) {
+    elements.sbMiniToggles.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.isAnswerLocked) return;
+        const style = btn.dataset.sbStyle;
+        if (style === state.sbInputStyle) return;
+        state.sbInputStyle = style;
+        syncSentenceBuilderSetupUI();
+        saveSettings();
+        const currentQ = state.roundItems[state.currentIndex];
+        if (currentQ && currentQ.isSentenceBuilder) {
+          renderSentenceBuilderInputArea(currentQ);
+        }
+      });
+    });
+  }
+
+  if (elements.sbCheckBtn) {
+    elements.sbCheckBtn.addEventListener('click', () => {
+      const currentQ = state.roundItems[state.currentIndex];
+      if (currentQ && currentQ.isSentenceBuilder) {
+        submitSentenceBuilderAnswer(currentQ, false);
+      }
+    });
+  }
+
+  if (elements.sbHintBtn) {
+    elements.sbHintBtn.addEventListener('click', () => {
+      const currentQ = state.roundItems[state.currentIndex];
+      if (currentQ && currentQ.isSentenceBuilder) {
+        triggerSentenceBuilderHint(currentQ);
+      }
+    });
+  }
+
+  if (elements.sbRevealBtn) {
+    elements.sbRevealBtn.addEventListener('click', () => {
+      const currentQ = state.roundItems[state.currentIndex];
+      if (currentQ && currentQ.isSentenceBuilder) {
+        submitSentenceBuilderAnswer(currentQ, true);
+      }
+    });
+  }
+
+  if (elements.sbTileClearBtn) {
+    elements.sbTileClearBtn.addEventListener('click', () => {
+      if (state.isAnswerLocked) return;
+      state.sbSelectedTileIds = [];
+      renderSentenceBuilderTiles();
+    });
+  }
+
+  if (elements.sbAudioBtn) {
+    elements.sbAudioBtn.addEventListener('click', () => {
+      const currentQ = state.roundItems[state.currentIndex];
+      if (currentQ && currentQ.fullSentence) {
+        ttsEngine.speak(currentQ.fullSentence, { force: true });
+      }
+    });
+  }
+
+  if (elements.sbMicBtn) {
+    elements.sbMicBtn.addEventListener('click', () => {
+      toggleSentenceBuilderVoice();
+    });
+  }
+
+  if (elements.sbTextInput) {
+    elements.sbTextInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (state.isAnswerLocked) {
+          advanceToNextQuestion();
+        } else {
+          const currentQ = state.roundItems[state.currentIndex];
+          if (currentQ && currentQ.isSentenceBuilder) {
+            submitSentenceBuilderAnswer(currentQ, false);
+          }
+        }
+      }
+    });
+  }
 
   // Question count
   elements.questionChips.forEach(chip => {
@@ -1046,14 +1198,18 @@ function bindEvents() {
       syncCurrentHistoryState({ scrollY: window.scrollY });
 
       if (target === 'practice') {
-        if (elements.quizScreen.classList.contains('active')) {
-          switchScreen('quizScreen');
-        } else if (elements.resultsScreen.classList.contains('active')) {
-          switchScreen('resultsScreen');
-        } else {
-          switchScreen('setupScreen');
+        if (prevScreen === 'quizScreen') {
+          stopQuizClock();
+          clearTimeout(state.autoNextTimeout);
+          stopSentenceBuilderVoice();
         }
+        switchScreen('setupScreen');
       } else if (target === 'vocab') {
+        if (prevScreen === 'quizScreen') {
+          stopQuizClock();
+          clearTimeout(state.autoNextTimeout);
+          stopSentenceBuilderVoice();
+        }
         if (prevScreen === 'grammarScreen') {
           state.vocabFilter.book = state.grammarFilter.book;
           state.vocabFilter.lesson = state.grammarFilter.lesson;
@@ -1062,6 +1218,11 @@ function bindEvents() {
         switchScreen('vocabScreen');
         renderVocabExplorer(true);
       } else if (target === 'grammar') {
+        if (prevScreen === 'quizScreen') {
+          stopQuizClock();
+          clearTimeout(state.autoNextTimeout);
+          stopSentenceBuilderVoice();
+        }
         if (prevScreen === 'vocabScreen') {
           state.grammarFilter.book = state.vocabFilter.book;
           state.grammarFilter.lesson = state.vocabFilter.lesson;
@@ -1244,6 +1405,28 @@ function bindEvents() {
     }
 
     if (!elements.quizScreen.classList.contains('active')) return;
+
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const isTypingInField = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+    const currentQ = state.roundItems[state.currentIndex];
+    const isSentenceBuilderQ = currentQ && currentQ.isSentenceBuilder;
+
+    if (isSentenceBuilderQ) {
+      if (e.key === 'Enter' && !isTypingInField) {
+        e.preventDefault();
+        if (state.isAnswerLocked) {
+          advanceToNextQuestion();
+        } else {
+          submitSentenceBuilderAnswer(currentQ, false);
+        }
+      } else if (e.code === 'Space' && state.isAnswerLocked && !isTypingInField) {
+        e.preventDefault();
+        advanceToNextQuestion();
+      }
+      return;
+    }
+
+    if (isTypingInField) return;
 
     if (['1', '2', '3', '4'].includes(e.key)) {
       const idx = parseInt(e.key, 10) - 1;
@@ -1530,6 +1713,31 @@ async function startRound(isRetryMistakes = false) {
       const count = state.questionCount === 'all' ? shuffled.length : Math.min(state.questionCount, shuffled.length);
       itemsToPlay = shuffled.slice(0, count);
 
+    } else if (state.mode === 'sentence_builder') {
+      const grammarPool = getFilteredGrammar();
+      if (grammarPool.length === 0) {
+        alert('No sentences found for your selection. Please select at least one lesson.');
+        return;
+      }
+      const questions = [];
+      grammarPool.forEach(g => {
+        if (g.exampleDetails && g.exampleDetails.length > 0) {
+          g.exampleDetails.forEach((exDetail, exIdx) => {
+            const trans = exDetail.english || (g.exampleTranslations && g.exampleTranslations[exIdx]) || '';
+            if (exDetail.chinese && trans) {
+              questions.push(createSentenceBuilderQuestion(g, exDetail.chinese, exDetail.pinyin, exDetail.charDetails, trans));
+            }
+          });
+        }
+      });
+      if (questions.length === 0) {
+        alert('No translated example sentences found for your selection.');
+        return;
+      }
+      const shuffled = shuffleArray(questions);
+      const count = state.questionCount === 'all' ? shuffled.length : Math.min(state.questionCount, shuffled.length);
+      itemsToPlay = shuffled.slice(0, count);
+
     } else if (state.mode === 'photo') {
       let pool = getFilteredPool().filter(item => item.isVisual || item.localImage || item.photoUrl);
       if (pool.length === 0) {
@@ -1812,9 +2020,18 @@ function loadQuestion(index) {
   elements.imagePromptContainer.style.display = 'none';
   elements.textPromptContainer.style.display = 'none';
   elements.grammarPromptContainer.style.display = 'none';
+  if (elements.sentenceBuilderContainer) {
+    elements.sentenceBuilderContainer.style.display = 'none';
+  }
+  elements.optionsGrid.style.display = '';
+  elements.promptInstruction.style.display = '';
+
+  stopSentenceBuilderVoice();
 
   let qType = state.mode;
-  if (currentItem.isGrammar) {
+  if (currentItem.isSentenceBuilder) {
+    qType = 'sentence_builder';
+  } else if (currentItem.isGrammar) {
     qType = 'grammar';
   } else if (state.mode === 'mixed') {
     const hasImage = currentItem.isVisual || currentItem.localImage || currentItem.photoUrl;
@@ -1822,13 +2039,27 @@ function loadQuestion(index) {
     qType = modes[Math.floor(Math.random() * modes.length)];
   }
 
+  if (elements.keyboardHintsCompact) {
+    if (qType === 'sentence_builder') {
+      elements.keyboardHintsCompact.innerHTML = '<span><kbd>Enter</kbd> check / next • <kbd>Space</kbd> next after grading</span>';
+    } else {
+      elements.keyboardHintsCompact.innerHTML = '<span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> to pick • <kbd>Space</kbd> next</span>';
+    }
+  }
+
   // Setup Layout based on question type
-  if (qType === 'grammar') {
+  if (qType === 'sentence_builder') {
+    elements.optionsGrid.style.display = 'none';
+    elements.promptInstruction.style.display = 'none';
+    loadSentenceBuilderQuestion(currentItem);
+
+  } else if (qType === 'grammar') {
     elements.grammarPromptContainer.style.display = 'block';
     elements.grammarBookLessonTag.textContent = `BOOK ${currentItem.book} • LESSON ${currentItem.chapter}`;
     elements.grammarPointPill.textContent = currentItem.grammarPoint;
 
-    if (state.pinyinSetting === 'always') {
+    elements.grammarSentenceDisplay.classList.toggle('pinyin-hover-mode', state.pinyinSetting === 'on-hover');
+    if (state.pinyinSetting === 'always' || state.pinyinSetting === 'on-hover') {
       elements.grammarSentenceDisplay.innerHTML = renderQuestionSentenceWithCharPinyin(
         currentItem.fullSentence,
         currentItem.charDetails,
@@ -1862,15 +2093,19 @@ function loadQuestion(index) {
 
   } else if (qType === 'zh2en') {
     elements.textPromptContainer.style.display = 'block';
+    elements.textPromptContainer.classList.remove('answered', 'pinyin-hover-mode');
     elements.promptModeTag.textContent = `CHINESE (B${currentItem.book || 1} • L${currentItem.lesson})`;
     elements.promptMainText.textContent = currentItem.traditional;
     elements.promptPinyinText.textContent = currentItem.pinyin;
     elements.promptInstruction.textContent = 'Select the correct English meaning:';
 
-    if (state.pinyinSetting === 'hidden') {
-      elements.promptPinyinText.classList.add('hidden-pinyin');
-    } else {
+    if (state.pinyinSetting === 'always') {
       elements.promptPinyinText.classList.remove('hidden-pinyin');
+    } else if (state.pinyinSetting === 'on-hover') {
+      elements.promptPinyinText.classList.remove('hidden-pinyin');
+      elements.textPromptContainer.classList.add('pinyin-hover-mode');
+    } else {
+      elements.promptPinyinText.classList.add('hidden-pinyin');
     }
 
     const options = generateOptions(currentItem, qType);
@@ -1878,6 +2113,8 @@ function loadQuestion(index) {
 
   } else if (qType === 'en2zh') {
     elements.textPromptContainer.style.display = 'block';
+    elements.textPromptContainer.classList.remove('answered', 'pinyin-hover-mode');
+    elements.promptPinyinText.classList.remove('hidden-pinyin');
     elements.promptModeTag.textContent = `ENGLISH (B${currentItem.book || 1} • L${currentItem.lesson})`;
     elements.promptMainText.textContent = currentItem.english;
     elements.promptPinyinText.textContent = `Lesson ${currentItem.lesson}`;
@@ -1914,10 +2151,11 @@ function renderGrammarOptions(options, currentItem) {
     btn.dataset.index = idx;
 
     let secHtml = '';
-    if (state.pinyinSetting === 'always') {
+    if (state.pinyinSetting === 'always' || state.pinyinSetting === 'on-hover') {
       const info = lookupTermInfo(optText);
       if (info) {
-        secHtml = `<div class="option-secondary">${info.pinyin}</div>`;
+        const hoverCls = state.pinyinSetting === 'on-hover' ? ' pinyin-hover-reveal' : '';
+        secHtml = `<div class="option-secondary${hoverCls}">${info.pinyin}</div>`;
       }
     }
 
@@ -2052,6 +2290,7 @@ function handleGrammarAnswer(selectedText, currentItem, clickedBtn) {
         sec.className = 'option-secondary';
         b.querySelector('.option-content').appendChild(sec);
       }
+      sec.classList.remove('pinyin-hover-reveal');
       sec.textContent = `${info.pinyin} • ${info.english}`;
     }
 
@@ -2064,6 +2303,7 @@ function handleGrammarAnswer(selectedText, currentItem, clickedBtn) {
   elements.hudStreak.textContent = state.streak;
 
   // Reveal filled sentence with Pinyin directly under each Hanzi character!
+  elements.grammarSentenceDisplay.classList.remove('pinyin-hover-mode');
   elements.grammarSentenceDisplay.innerHTML = renderSentenceWithCharPinyin(
     currentItem.fullSentence,
     currentItem.charDetails,
@@ -2145,11 +2385,15 @@ function renderOptions(options, correctItem, qType) {
 
     let primaryText = '';
     let secondaryText = '';
+    let secondaryClass = 'option-secondary';
 
     if (qType === 'photo' || qType === 'en2zh') {
       primaryText = item.traditional;
-      if (state.pinyinSetting === 'always') {
+      if (state.pinyinSetting === 'always' || state.pinyinSetting === 'on-hover') {
         secondaryText = item.pinyin;
+        if (state.pinyinSetting === 'on-hover') {
+          secondaryClass += ' pinyin-hover-reveal';
+        }
       }
     } else {
       primaryText = item.english;
@@ -2159,7 +2403,7 @@ function renderOptions(options, correctItem, qType) {
       <div class="option-key">${keyShortcuts[idx]}</div>
       <div class="option-content">
         <div class="option-primary">${primaryText}</div>
-        ${secondaryText ? `<div class="option-secondary">${secondaryText}</div>` : ''}
+        ${secondaryText ? `<div class="${secondaryClass}">${secondaryText}</div>` : ''}
       </div>
     `;
 
@@ -2216,21 +2460,14 @@ function handleAnswer(selectedItem, correctItem, clickedBtn, qType) {
       sec.className = 'option-secondary';
       b.querySelector('.option-content').appendChild(sec);
     }
+    sec.classList.remove('pinyin-hover-reveal');
 
     if (qType === 'en2zh' || qType === 'photo') {
       // Primary is Hanzi -> Reveal: Pinyin • English translation
-      if (state.pinyinSetting !== 'hidden') {
-        sec.textContent = `${b._vocabItem.pinyin} • ${b._vocabItem.english}`;
-      } else {
-        sec.textContent = b._vocabItem.english;
-      }
+      sec.textContent = `${b._vocabItem.pinyin} • ${b._vocabItem.english}`;
     } else if (qType === 'zh2en') {
       // Primary is English -> Reveal: Hanzi (Pinyin)
-      if (state.pinyinSetting !== 'hidden') {
-        sec.textContent = `${b._vocabItem.traditional} (${b._vocabItem.pinyin})`;
-      } else {
-        sec.textContent = b._vocabItem.traditional;
-      }
+      sec.textContent = `${b._vocabItem.traditional} (${b._vocabItem.pinyin})`;
     }
   });
 
@@ -2245,8 +2482,10 @@ function handleAnswer(selectedItem, correctItem, clickedBtn, qType) {
     imageSrc: qType === 'photo' ? (state.cachedImages.get(correctItem.id) || correctItem.localImage || correctItem.photoUrl) : null
   });
 
-  if (qType === 'zh2en' && (state.pinyinSetting === 'on-answer' || state.pinyinSetting === 'always')) {
+  if (qType === 'zh2en') {
     elements.promptPinyinText.classList.remove('hidden-pinyin');
+    elements.textPromptContainer.classList.add('answered');
+    elements.textPromptContainer.classList.remove('pinyin-hover-mode');
   }
 
   elements.feedbackBanner.className = `feedback-banner-compact active ${isCorrect ? 'correct' : 'wrong'}`;
@@ -2346,7 +2585,34 @@ function renderReviewList(filterType) {
     itemEl.className = 'review-item';
     const timeSec = (timeSpentMs / 1000).toFixed(1);
 
-    if (isGrammar) {
+    if (promptType === 'sentence_builder') {
+      const userAnswerText = userChoice ? escapeHtml(userChoice) : '<em>(Revealed / Skipped)</em>';
+      const sentenceCharGrid = renderSentenceBuilderDiffGrid(item.charDetails, res.diffStatuses || null);
+      const userAnswerHtml = !isCorrect
+        ? `<div style="margin-top: 0.25rem; font-size: 0.76rem;"><span style="color: var(--error);">❌ Your answer: <strong>${userAnswerText}</strong></span></div>`
+        : (userChoice ? `<div style="margin-top: 0.2rem; font-size: 0.74rem; color: var(--text-muted);">Your answer: ${userAnswerText}${res.overridden ? ' <em>(marked correct)</em>' : ''}</div>` : '');
+
+      itemEl.innerHTML = `
+        <div style="font-size: 1.15rem; flex-shrink: 0; align-self: flex-start; margin-top: 0.2rem;">${isCorrect ? '✅' : '❌'}</div>
+        <div class="review-details">
+          <div class="review-word-row" style="margin-bottom: 0.3rem;">
+            <span class="review-lesson-badge">B${item.book} • L${item.chapter}</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted); margin-left: auto;">⏱️ ${timeSec}s</span>
+          </div>
+          <div class="review-sentence-translation" style="margin-bottom: 0.35rem;">“${escapeHtml(item.sentenceTranslation)}”</div>
+          <div style="margin-bottom: 0.35rem;">${sentenceCharGrid}</div>
+          <div class="review-english"><strong>${escapeHtml(item.grammarPoint)}</strong> (${escapeHtml(item.pinyin)}) — ${escapeHtml(item.explanation)}</div>
+          ${userAnswerHtml}
+        </div>
+        <div style="flex-shrink: 0; align-self: flex-start; margin-top: 0.2rem;">
+          <button type="button" class="review-audio-btn" title="Pronounce">🔊</button>
+        </div>
+      `;
+      itemEl.querySelector('.review-audio-btn').addEventListener('click', () => {
+        ttsEngine.speak(item.fullSentence, { force: true });
+      });
+
+    } else if (isGrammar) {
       let grammarChoiceHtml = '';
       if (!isCorrect) {
         grammarChoiceHtml = `
@@ -2960,3 +3226,918 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speec
   };
 }
 
+
+
+// ==========================================================================
+// SENTENCE BUILDER ENGINE (ENGLISH -> CHINESE PRODUCTION)
+// ==========================================================================
+
+const SB_PUNCT_REGEX = /[\s，。！？、；：,!?.;:…—（）()「」『』""''《》·~～\-_\/\\]/;
+
+// Complete Mandarin base pinyin syllable table (with ü normalized to u)
+const MANDARIN_SYLLABLES = new Set([
+  'a','ai','an','ang','ao',
+  'ba','bai','ban','bang','bao','bei','ben','beng','bi','bian','biao','bie','bin','bing','bo','bu',
+  'ca','cai','can','cang','cao','ce','cen','ceng','cha','chai','chan','chang','chao','che','chen','cheng','chi','chong','chou','chu','chua','chuai','chuan','chuang','chui','chun','chuo','ci','cong','cou','cu','cuan','cui','cun','cuo',
+  'da','dai','dan','dang','dao','de','dei','den','deng','di','dia','dian','diao','die','ding','diu','dong','dou','du','duan','dui','dun','duo',
+  'e','ei','en','eng','er',
+  'fa','fan','fang','fei','fen','feng','fo','fou','fu',
+  'ga','gai','gan','gang','gao','ge','gei','gen','geng','gong','gou','gu','gua','guai','guan','guang','gui','gun','guo',
+  'ha','hai','han','hang','hao','he','hei','hen','heng','hong','hou','hu','hua','huai','huan','huang','hui','hun','huo',
+  'ji','jia','jian','jiang','jiao','jie','jin','jing','jiong','jiu','ju','juan','jue','jun',
+  'ka','kai','kan','kang','kao','ke','kei','ken','keng','kong','kou','ku','kua','kuai','kuan','kuang','kui','kun','kuo',
+  'la','lai','lan','lang','lao','le','lei','leng','li','lia','lian','liang','liao','lie','lin','ling','liu','lo','long','lou','lu','luan','lue','lun','luo',
+  'ma','mai','man','mang','mao','me','mei','men','meng','mi','mian','miao','mie','min','ming','miu','mo','mou','mu',
+  'na','nai','nan','nang','nao','ne','nei','nen','neng','ni','nian','niang','niao','nie','nin','ning','niu','nong','nou','nu','nuan','nue','nun','nuo',
+  'o','ou',
+  'pa','pai','pan','pang','pao','pei','pen','peng','pi','pian','piao','pie','pin','ping','po','pou','pu',
+  'qi','qia','qian','qiang','qiao','qie','qin','qing','qiong','qiu','qu','quan','que','qun',
+  'r','ran','rang','rao','re','ren','reng','ri','rong','rou','ru','rua','ruan','rui','run','ruo',
+  'sa','sai','san','sang','sao','se','sen','seng','sha','shai','shan','shang','shao','she','shei','shen','sheng','shi','shou','shu','shua','shuai','shuan','shuang','shui','shun','shuo','si','song','sou','su','suan','sui','sun','suo',
+  'ta','tai','tan','tang','tao','te','tei','teng','ti','tian','tiao','tie','ting','tong','tou','tu','tuan','tui','tun','tuo',
+  'wa','wai','wan','wang','wei','wen','weng','wo','wu',
+  'xi','xia','xian','xiang','xiao','xie','xin','xing','xiong','xiu','xu','xuan','xue','xun',
+  'ya','yan','yang','yao','ye','yi','yin','ying','yo','yong','you','yu','yuan','yue','yun',
+  'za','zai','zan','zang','zao','ze','zei','zen','zeng','zha','zhai','zhan','zhang','zhao','zhe','zhei','zhen','zheng','zhi','zhong','zhou','zhu','zhua','zhuai','zhuan','zhuang','zhui','zhun','zhuo','zi','zong','zou','zu','zuan','zui','zun','zuo'
+]);
+
+const TONE_MARK_MAP = {
+  'ā': ['a', 1], 'á': ['a', 2], 'ǎ': ['a', 3], 'à': ['a', 4],
+  'ē': ['e', 1], 'é': ['e', 2], 'ě': ['e', 3], 'è': ['e', 4],
+  'ī': ['i', 1], 'í': ['i', 2], 'ǐ': ['i', 3], 'ì': ['i', 4],
+  'ō': ['o', 1], 'ó': ['o', 2], 'ǒ': ['o', 3], 'ò': ['o', 4],
+  'ū': ['u', 1], 'ú': ['u', 2], 'ǔ': ['u', 3], 'ù': ['u', 4],
+  'ǖ': ['u', 1], 'ǘ': ['u', 2], 'ǚ': ['u', 3], 'ǜ': ['u', 4],
+  'ü': ['u', 0]
+};
+
+let cachedCharPinyinMap = null;
+let cachedWordDict = null;
+
+function extractPinyinTone(rawSyllable) {
+  if (!rawSyllable) return { base: '', tone: 5 };
+  const s = rawSyllable.trim().toLowerCase();
+  let tone = 0;
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (TONE_MARK_MAP[ch]) {
+      out += TONE_MARK_MAP[ch][0];
+      if (TONE_MARK_MAP[ch][1] > 0) tone = TONE_MARK_MAP[ch][1];
+    } else if (ch >= '1' && ch <= '5') {
+      tone = parseInt(ch, 10);
+    } else if (ch >= 'a' && ch <= 'z') {
+      out += ch;
+    }
+  }
+  // Normalize lv/nv -> lu/nu (pinyin ü typed as v) without corrupting loanwords like KTV
+  out = out.replace(/([ln])v/g, '$1u');
+  return { base: out, tone: tone || 5 };
+}
+
+function getCharToPinyinMap() {
+  if (cachedCharPinyinMap) return cachedCharPinyinMap;
+  cachedCharPinyinMap = new Map();
+
+  const addEntry = (ch, rawPy) => {
+    if (!ch || !rawPy || !/[\u4e00-\u9fff]/.test(ch)) return;
+    const { base, tone } = extractPinyinTone(rawPy);
+    if (!base) return;
+    if (!cachedCharPinyinMap.has(ch)) {
+      cachedCharPinyinMap.set(ch, { bases: new Set(), pairs: new Set() });
+    }
+    const entry = cachedCharPinyinMap.get(ch);
+    entry.bases.add(base);
+    entry.pairs.add(`${base}${tone}`);
+  };
+
+  if (typeof GRAMMAR_DATA !== 'undefined') {
+    GRAMMAR_DATA.forEach(g => {
+      (g.exampleDetails || []).forEach(ex => {
+        (ex.charDetails || []).forEach(cd => {
+          addEntry(cd.char, cd.pinyin);
+        });
+      });
+    });
+  }
+
+  if (typeof VOCAB_DATA !== 'undefined') {
+    VOCAB_DATA.forEach(v => {
+      if (!v.traditional || !v.pinyin) return;
+      const chars = v.traditional.replace(/[^\u4e00-\u9fff]/g, '');
+      const pys = v.pinyin.trim().split(/\s+/);
+      if (chars.length === pys.length) {
+        for (let i = 0; i < chars.length; i++) {
+          addEntry(chars[i], pys[i]);
+        }
+      }
+    });
+  }
+
+  // Common Simplified <-> Traditional homophone helpers
+  const simpToTrad = {
+    '台': '臺', '湾': '灣', '国': '國', '这': '這', '个': '個', '吗': '嗎', '们': '們',
+    '来': '來', '时': '時', '间': '間', '欢': '歡', '说': '說', '话': '話', '听': '聽',
+    '写': '寫', '读': '讀', '学': '學', '习': '習', '买': '買', '卖': '賣', '点': '點',
+    '电': '電', '脑': '腦', '视': '視', '车': '車', '东': '東', '书': '書', '馆': '館',
+    '饭': '飯', '菜': '菜', '面': '麵', '茶': '茶', '热': '熱', '冷': '冷', '觉': '覺',
+    '得': '得', '对': '對', '错': '錯', '请': '請', '问': '問', '谢': '謝', '没': '沒',
+    '关': '關', '系': '係', '给': '給', '让': '讓', '从': '從', '离': '離', '进': '進',
+    '过': '過', '着': '著', '还': '還', '边': '邊', '里': '裡', '后': '後', '几': '幾',
+    '两': '兩', '块': '塊', '钱': '錢', '贵': '貴', '便': '便', '宜': '宜', '兴': '興',
+    '开': '開', '关': '關', '门': '門', '机': '機', '场': '場', '飞': '飛', '气': '氣',
+    '经': '經', '常': '常', '虽': '雖', '然': '然', '为': '為', '什': '什', '么': '麼',
+    '怎': '怎', '样': '樣', '发': '發', '现': '現', '实': '實', '际': '際', '题': '題',
+    '帮': '幫', '忙': '忙', '找': '找', '带': '帶', '穿': '穿', '红': '紅', '蓝': '藍',
+    '绿': '綠', '黄': '黃', '黑': '黑', '白': '白', '长': '長', '短': '短', '远': '遠',
+    '近': '近', '轻': '輕', '重': '重', '干': '乾', '净': '淨', '漂': '漂', '亮': '亮',
+    '舒': '舒', '服': '服', '网': '網', '络': '絡', '邮': '郵', '局': '局', '银': '銀',
+    '行': '行', '医': '醫', '院': '院', '药': '藥', '头': '頭', '痛': '痛', '发': '發',
+    '烧': '燒', '感': '感', '冒': '冒', '休': '休', '息': '息', '运': '運', '动': '動',
+    '游': '游', '泳': '泳', '篮': '籃', '球': '球', '唱': '唱', '歌': '歌', '跳': '跳',
+    '舞': '舞', '画': '畫', '照': '照', '片': '片', '旅': '旅', '行': '行', '风': '風',
+    '景': '景', '海': '海', '山': '山', '树': '樹', '花': '花', '鸟': '鳥', '鱼': '魚',
+    '猫': '貓', '狗': '狗', '马': '馬', '牛': '牛', '羊': '羊', '鸡': '雞', '猪': '豬'
+  };
+
+  Object.entries(simpToTrad).forEach(([simp, trad]) => {
+    if (cachedCharPinyinMap.has(trad) && !cachedCharPinyinMap.has(simp)) {
+      const src = cachedCharPinyinMap.get(trad);
+      cachedCharPinyinMap.set(simp, {
+        bases: new Set(src.bases),
+        pairs: new Set(src.pairs)
+      });
+    }
+  });
+
+  return cachedCharPinyinMap;
+}
+
+function getWordSegmentationDict() {
+  if (cachedWordDict) return cachedWordDict;
+  cachedWordDict = new Set();
+
+  if (typeof VOCAB_DATA !== 'undefined') {
+    VOCAB_DATA.forEach(v => {
+      const clean = (v.traditional || '').replace(/（.*?）|\(.*?\)/g, '').replace(/[^\u4e00-\u9fff]/g, '');
+      if (clean.length >= 2 && clean.length <= 4) {
+        cachedWordDict.add(clean);
+      }
+    });
+  }
+
+  GRAMMAR_TARGET_KEYWORDS.forEach(kw => {
+    if (kw.length >= 2 && kw.length <= 4) {
+      cachedWordDict.add(kw);
+    }
+  });
+
+  [
+    '先生', '小姐', '老師', '學生', '朋友', '同學', '爸爸', '媽媽', '哥哥', '姊姊', '弟弟', '妹妹',
+    '臺灣', '台灣', '美國', '中國', '日本', '法國', '英國', '德國', '師大', '台北', '臺北',
+    '咖啡', '烏龍茶', '珍珠奶茶', '什麼', '怎麼', '哪裡', '哪兒', '這裡', '那裡', '時候',
+    '今天', '明天', '昨天', '今年', '明年', '去年', '現在', '以前', '以後', '早上', '中午', '下午', '晚上',
+    '因為', '所以', '可是', '但是', '如果', '雖然', '而且', '或者', '還是', '就是', '已經', '正在',
+    '非常', '特別', '比較', '一點', '一下', '一起', '大家', '自己', '別人', '東西', '地方', '問題',
+    '喜歡', '覺得', '知道', '認識', '以為', '希望', '打算', '決定', '準備', '開始', '結束', '忘記',
+    '要不要', '是不是', '有沒有', '好不好', '對不對', '行不行', '可不可以', '能不能', '會不會', '喜不喜歡'
+  ].forEach(w => cachedWordDict.add(w));
+
+  return cachedWordDict;
+}
+
+// Split a continuous lowercase pinyin string (no spaces/numbers) into Mandarin syllables via DP
+function splitConcatenatedPinyin(str) {
+  if (!str) return [];
+  const n = str.length;
+  // dp[i] = { count, unknownChars, parts } for prefix str[0..i]
+  const dp = new Array(n + 1).fill(null);
+  dp[0] = { count: 0, unknownChars: 0, parts: [] };
+
+  for (let i = 0; i < n; i++) {
+    if (!dp[i]) continue;
+    let matchedAny = false;
+    const maxLen = Math.min(6, n - i);
+    for (let len = maxLen; len >= 1; len--) {
+      const sub = str.slice(i, i + len);
+      if (MANDARIN_SYLLABLES.has(sub)) {
+        matchedAny = true;
+        const cand = {
+          count: dp[i].count + 1,
+          unknownChars: dp[i].unknownChars,
+          parts: [...dp[i].parts, sub]
+        };
+        const cur = dp[i + len];
+        if (
+          !cur ||
+          cand.unknownChars < cur.unknownChars ||
+          (cand.unknownChars === cur.unknownChars && cand.count < cur.count)
+        ) {
+          dp[i + len] = cand;
+        }
+      }
+    }
+    // Fallback: advance 1 unknown char so parser never fails completely
+    if (!matchedAny || !dp[i + 1]) {
+      const fallback = {
+        count: dp[i].count + 1,
+        unknownChars: dp[i].unknownChars + 1,
+        parts: [...dp[i].parts, str[i]]
+      };
+      const cur = dp[i + 1];
+      if (!cur || fallback.unknownChars < cur.unknownChars) {
+        dp[i + 1] = fallback;
+      }
+    }
+  }
+
+  return dp[n] ? dp[n].parts : [str];
+}
+
+// Parse user input containing Hanzi, Pinyin (spaced or unspaced, tone marks or tone numbers), or mixed
+function parseMixedChineseInput(inputStr) {
+  const tokens = [];
+  if (!inputStr) return tokens;
+
+  const charMap = getCharToPinyinMap();
+  let i = 0;
+  const len = inputStr.length;
+
+  while (i < len) {
+    const ch = inputStr[i];
+
+    // Skip whitespace & punctuation
+    if (SB_PUNCT_REGEX.test(ch)) {
+      i++;
+      continue;
+    }
+
+    // CJK Hanzi character
+    if (/[\u4e00-\u9fff]/.test(ch)) {
+      const info = charMap.get(ch);
+      tokens.push({
+        type: 'hanzi',
+        char: ch,
+        bases: info ? info.bases : new Set(),
+        pairs: info ? info.pairs : new Set()
+      });
+      i++;
+      continue;
+    }
+
+    // Latin / tone-marked Pinyin / digits chunk
+    if (/[a-zA-Z0-9āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜ]/.test(ch)) {
+      let chunk = '';
+      while (i < len && /[a-zA-Z0-9āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜ']/.test(inputStr[i])) {
+        chunk += inputStr[i];
+        i++;
+      }
+
+      // Split on apostrophes and after tone digits (e.g. "wo3yao4" -> ["wo3", "yao4"])
+      const subChunks = chunk
+        .split("'")
+        .flatMap(part => part.match(/[a-zA-ZāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜ]+[1-5]?/g) || []);
+
+      subChunks.forEach(sc => {
+        const digitMatch = sc.match(/([1-5])$/);
+        const explicitDigitTone = digitMatch ? parseInt(digitMatch[1], 10) : null;
+        const textOnly = digitMatch ? sc.slice(0, -1) : sc;
+
+        // Check if textOnly contains tone marks (could be concatenated like "kāfēi")
+        let normalized = '';
+        const tonePositions = [];
+        for (let k = 0; k < textOnly.length; k++) {
+          const c = textOnly[k].toLowerCase();
+          if (TONE_MARK_MAP[c]) {
+            normalized += TONE_MARK_MAP[c][0];
+            if (TONE_MARK_MAP[c][1] > 0) {
+              tonePositions.push({ idx: normalized.length - 1, tone: TONE_MARK_MAP[c][1] });
+            }
+          } else if (c >= 'a' && c <= 'z') {
+            normalized += c;
+          }
+        }
+
+        if (!normalized) return;
+        normalized = normalized.replace(/([ln])v/g, '$1u');
+
+        // Keep uppercase acronyms/loanwords like KTV intact as single token if all letters match
+        const isLoanword = /^[A-Z]{2,}$/.test(textOnly);
+        const syllables = isLoanword ? [normalized] : splitConcatenatedPinyin(normalized);
+        let cursor = 0;
+        syllables.forEach((syl, sIdx) => {
+          const start = cursor;
+          const end = cursor + syl.length;
+          cursor = end;
+
+          let tone = null;
+          const markInSyl = tonePositions.find(tp => tp.idx >= start && tp.idx < end);
+          if (markInSyl) {
+            tone = markInSyl.tone;
+          } else if (explicitDigitTone !== null && sIdx === syllables.length - 1) {
+            tone = explicitDigitTone;
+          }
+
+          tokens.push({
+            type: 'pinyin',
+            base: syl,
+            tone
+          });
+        });
+      });
+      continue;
+    }
+
+    i++;
+  }
+
+  return tokens;
+}
+
+function getAllowedTonesForTarget(targetUnit) {
+  const allowed = new Set([targetUnit.tone]);
+  // Tone sandhi leniency for 不 (bù/bú) and 一 (yī/yí/yì)
+  if (targetUnit.char === '不') {
+    allowed.add(4);
+    allowed.add(2);
+  } else if (targetUnit.char === '一') {
+    allowed.add(1);
+    allowed.add(2);
+    allowed.add(4);
+  }
+  return allowed;
+}
+
+// Compare a single user token against a target char unit -> 'match' | 'tone_mismatch' | 'miss'
+function compareTokenWithTarget(userToken, targetUnit, toneMode) {
+  if (!userToken || !targetUnit) return 'miss';
+
+  if (userToken.type === 'hanzi') {
+    if (userToken.char === targetUnit.char) return 'match';
+    // Accept homophones / simplified variants if their pronunciation matches
+    if (userToken.bases && userToken.bases.has(targetUnit.base)) {
+      if (toneMode === 'lenient') return 'match';
+      const allowed = getAllowedTonesForTarget(targetUnit);
+      for (const t of allowed) {
+        if (userToken.pairs.has(`${targetUnit.base}${t}`)) return 'match';
+      }
+      return 'tone_mismatch';
+    }
+    return 'miss';
+  }
+
+  if (userToken.type === 'pinyin') {
+    if (userToken.base !== targetUnit.base) return 'miss';
+    if (toneMode === 'lenient') return 'match';
+
+    // Strict tone check
+    const allowed = getAllowedTonesForTarget(targetUnit);
+    if (targetUnit.tone === 5 && (userToken.tone === null || userToken.tone === 5)) {
+      return 'match';
+    }
+    if (userToken.tone !== null && allowed.has(userToken.tone)) {
+      return 'match';
+    }
+    return 'tone_mismatch';
+  }
+
+  return 'miss';
+}
+
+// Grade user input against a Sentence Builder question using LCS alignment
+function gradeSentenceBuilderAnswer(userInput, currentItem, toneMode = 'lenient') {
+  const targetUnits = [];
+  const charDetails = currentItem.charDetails || [];
+
+  charDetails.forEach((cd, origIdx) => {
+    if (!cd.char || SB_PUNCT_REGEX.test(cd.char) || !cd.pinyin) return;
+    // If charDetails contains an ASCII loanword like "KTV" as a single charDetail or individual letters
+    const { base, tone } = extractPinyinTone(cd.pinyin);
+    if (!base) return;
+    targetUnits.push({
+      origIdx,
+      char: cd.char,
+      rawPinyin: cd.pinyin,
+      base,
+      tone
+    });
+  });
+
+  const userTokens = parseMixedChineseInput(userInput);
+  const m = userTokens.length;
+  const n = targetUnits.length;
+
+  // LCS DP where 'match' = 2 pts, 'tone_mismatch' = 1 pt
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      const cmp = compareTokenWithTarget(userTokens[i], targetUnits[j], toneMode);
+      const diagScore = cmp === 'match' ? 2 : (cmp === 'tone_mismatch' ? 1 : 0);
+      if (diagScore > 0) {
+        dp[i][j] = Math.max(diagScore + dp[i + 1][j + 1], dp[i + 1][j], dp[i][j + 1]);
+      } else {
+        dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+  }
+
+  // Backtrack to assign status per target unit
+  const targetStatuses = new Array(n).fill('miss');
+  let i = 0;
+  let j = 0;
+  let matchedCount = 0;
+  let toneMismatchCount = 0;
+
+  while (i < m && j < n) {
+    const cmp = compareTokenWithTarget(userTokens[i], targetUnits[j], toneMode);
+    const diagScore = cmp === 'match' ? 2 : (cmp === 'tone_mismatch' ? 1 : 0);
+    if (diagScore > 0 && dp[i][j] === diagScore + dp[i + 1][j + 1]) {
+      targetStatuses[j] = cmp;
+      if (cmp === 'match') matchedCount++;
+      else if (cmp === 'tone_mismatch') toneMismatchCount++;
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      i++;
+    } else {
+      j++;
+    }
+  }
+
+  // Map statuses back to original charDetails indices
+  const diffStatuses = {};
+  targetUnits.forEach((tu, idx) => {
+    diffStatuses[tu.origIdx] = targetStatuses[idx];
+  });
+
+  const hasExtraTokens = m > n;
+  const isCorrect = n > 0 && matchedCount === n && !hasExtraTokens;
+
+  return {
+    isCorrect,
+    matchedCount,
+    toneMismatchCount,
+    totalCount: n,
+    hasExtraTokens,
+    diffStatuses
+  };
+}
+
+// Segment sentence into natural word tiles using textbook vocabulary dictionary
+function segmentSentenceIntoTiles(charDetails) {
+  const dict = getWordSegmentationDict();
+  const nonPunct = (charDetails || []).filter(cd => cd.char && !SB_PUNCT_REGEX.test(cd.char) && cd.pinyin);
+  const tiles = [];
+  let idx = 0;
+  let tileId = 0;
+
+  while (idx < nonPunct.length) {
+    let matchedLen = 1;
+    const maxTry = Math.min(4, nonPunct.length - idx);
+    for (let len = maxTry; len >= 2; len--) {
+      const candidate = nonPunct.slice(idx, idx + len).map(c => c.char).join('');
+      if (dict.has(candidate)) {
+        matchedLen = len;
+        break;
+      }
+    }
+    const slice = nonPunct.slice(idx, idx + matchedLen);
+    tiles.push({
+      id: `tile_${tileId++}`,
+      hanzi: slice.map(c => c.char).join(''),
+      pinyin: slice.map(c => c.pinyin).join(' ')
+    });
+    idx += matchedLen;
+  }
+
+  return tiles;
+}
+
+function createSentenceBuilderQuestion(grammarPoint, sentence, sentencePinyin = '', charDetails = [], sentenceTranslation = '') {
+  return {
+    isSentenceBuilder: true,
+    id: `sb_${grammarPoint.id}_${Math.random()}`,
+    book: grammarPoint.book,
+    chapter: grammarPoint.chapter,
+    grammarPoint: grammarPoint.pointZh,
+    pinyin: grammarPoint.pinyin,
+    english: grammarPoint.english,
+    explanation: grammarPoint.explanation,
+    fullSentence: sentence,
+    sentencePinyin: sentencePinyin,
+    sentenceTranslation: sentenceTranslation,
+    charDetails: charDetails || []
+  };
+}
+
+function syncSentenceBuilderSetupUI() {
+  if (elements.sbSetupOptions) {
+    elements.sbSetupOptions.style.display = state.mode === 'sentence_builder' ? 'grid' : 'none';
+  }
+  if (elements.sbInputStyleChips) {
+    elements.sbInputStyleChips.forEach(c => {
+      c.classList.toggle('active', c.dataset.sbStyle === state.sbInputStyle);
+    });
+  }
+  if (elements.sbToneModeChips) {
+    elements.sbToneModeChips.forEach(c => {
+      c.classList.toggle('active', c.dataset.sbTone === state.sbToneMode);
+    });
+  }
+  if (elements.sbToneCheckGroup) {
+    elements.sbToneCheckGroup.style.opacity = state.sbInputStyle === 'type' ? '1' : '0.45';
+    elements.sbToneCheckGroup.style.pointerEvents = state.sbInputStyle === 'type' ? 'auto' : 'none';
+  }
+  if (elements.sbMiniToggles) {
+    elements.sbMiniToggles.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.sbStyle === state.sbInputStyle);
+    });
+  }
+}
+
+function loadSentenceBuilderQuestion(currentItem) {
+  elements.sentenceBuilderContainer.style.display = 'flex';
+  elements.sbBookLessonTag.textContent = `BOOK ${currentItem.book} • LESSON ${currentItem.chapter}`;
+  elements.sbEnglishPrompt.textContent = currentItem.sentenceTranslation || currentItem.english;
+
+  state.sbHintLevel = 0;
+  state.sbRevealedCount = 0;
+  state.sbTiles = segmentSentenceIntoTiles(currentItem.charDetails);
+  state.sbShuffledTiles = shuffleArray(state.sbTiles);
+  state.sbSelectedTileIds = [];
+
+  elements.sbHintBox.style.display = 'none';
+  elements.sbHintBox.innerHTML = '';
+  elements.sbResultReveal.style.display = 'none';
+  elements.sbRevealSentence.innerHTML = '';
+  elements.sbUserEcho.innerHTML = '';
+
+  elements.sbControlsRow.style.display = 'flex';
+  elements.sbHintBtn.disabled = false;
+  elements.sbRevealBtn.disabled = false;
+  elements.sbCheckBtn.disabled = false;
+
+  if (elements.sbTextInput) {
+    elements.sbTextInput.value = '';
+    elements.sbTextInput.disabled = false;
+    elements.sbTextInput.classList.remove('input-correct', 'input-wrong');
+  }
+
+  const trayWrap = elements.sbTileTray ? elements.sbTileTray.closest('.sb-tile-tray-wrap') : null;
+  if (trayWrap) trayWrap.classList.remove('tray-correct', 'tray-wrong');
+
+  syncSentenceBuilderSetupUI();
+  renderSentenceBuilderInputArea(currentItem);
+}
+
+function renderSentenceBuilderInputArea(currentItem) {
+  if (state.sbInputStyle === 'tiles') {
+    elements.sbTypeArea.style.display = 'none';
+    elements.sbTilesArea.style.display = 'flex';
+    renderSentenceBuilderTiles();
+  } else {
+    elements.sbTilesArea.style.display = 'none';
+    elements.sbTypeArea.style.display = 'flex';
+    if (elements.sbInputSubhint) {
+      elements.sbInputSubhint.textContent = state.sbToneMode === 'strict'
+        ? 'Strict tones ON — include tone numbers (e.g. wo3 yao4 he1 ka1 fei1) or Hanzi.'
+        : 'Accepts Traditional Hanzi, Pinyin (with or without spaces), or mixed!';
+    }
+    setTimeout(() => {
+      if (elements.sbTextInput && !state.isAnswerLocked) {
+        elements.sbTextInput.focus();
+      }
+    }, 40);
+  }
+}
+
+function renderSentenceBuilderTiles() {
+  if (!elements.sbTileTray || !elements.sbTileBank) return;
+
+  const selectedSet = new Set(state.sbSelectedTileIds);
+  const tileById = new Map(state.sbTiles.map(t => [t.id, t]));
+  const showInlinePinyin = state.pinyinSetting === 'always';
+  const showTooltipPinyin = state.pinyinSetting === 'on-hover' && !state.isAnswerLocked;
+
+  // Render Tray
+  elements.sbTileTray.innerHTML = '';
+  if (state.sbSelectedTileIds.length === 0) {
+    elements.sbTileTray.innerHTML = '<span class="sb-tray-placeholder">Tap word tiles below to build the Chinese sentence...</span>';
+    if (elements.sbTileClearBtn) elements.sbTileClearBtn.style.display = 'none';
+  } else {
+    if (elements.sbTileClearBtn) elements.sbTileClearBtn.style.display = state.isAnswerLocked ? 'none' : 'inline-flex';
+    state.sbSelectedTileIds.forEach(tid => {
+      const tile = tileById.get(tid);
+      if (!tile) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `sb-tile placed${showTooltipPinyin ? ' has-pinyin-tooltip' : ''}`;
+      btn.disabled = state.isAnswerLocked;
+      if (showTooltipPinyin) btn.dataset.pinyinTooltip = tile.pinyin;
+      btn.innerHTML = `
+        <span class="sb-tile-hanzi">${escapeHtml(tile.hanzi)}</span>
+        ${showInlinePinyin ? `<span class="sb-tile-pinyin">${escapeHtml(tile.pinyin)}</span>` : ''}
+      `;
+      btn.addEventListener('click', () => {
+        if (state.isAnswerLocked) return;
+        state.sbSelectedTileIds = state.sbSelectedTileIds.filter(id => id !== tid);
+        renderSentenceBuilderTiles();
+      });
+      elements.sbTileTray.appendChild(btn);
+    });
+  }
+
+  // Render Bank
+  elements.sbTileBank.innerHTML = '';
+  (state.sbShuffledTiles || []).forEach(tile => {
+    const isUsed = selectedSet.has(tile.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `sb-tile${isUsed ? ' used' : ''}${showTooltipPinyin && !isUsed ? ' has-pinyin-tooltip' : ''}`;
+    btn.disabled = state.isAnswerLocked || isUsed;
+    if (showTooltipPinyin && !isUsed) btn.dataset.pinyinTooltip = tile.pinyin;
+    btn.innerHTML = `
+      <span class="sb-tile-hanzi">${escapeHtml(tile.hanzi)}</span>
+      ${showInlinePinyin ? `<span class="sb-tile-pinyin">${escapeHtml(tile.pinyin)}</span>` : ''}
+    `;
+    btn.addEventListener('click', () => {
+      if (state.isAnswerLocked || isUsed) return;
+      state.sbSelectedTileIds.push(tile.id);
+      renderSentenceBuilderTiles();
+    });
+    elements.sbTileBank.appendChild(btn);
+  });
+}
+
+function triggerSentenceBuilderHint(currentItem) {
+  if (state.isAnswerLocked) return;
+  state.sbHintLevel++;
+
+  const nonPunct = (currentItem.charDetails || []).filter(cd => cd.char && !SB_PUNCT_REGEX.test(cd.char) && cd.pinyin);
+
+  if (state.sbInputStyle === 'tiles' && state.sbHintLevel >= 2) {
+    // Auto-place the next correct tile
+    const correctOrderIds = state.sbTiles.map(t => t.id);
+    // Keep only the valid prefix of already-selected tiles
+    let validPrefixLen = 0;
+    while (
+      validPrefixLen < state.sbSelectedTileIds.length &&
+      validPrefixLen < correctOrderIds.length &&
+      state.sbSelectedTileIds[validPrefixLen] === correctOrderIds[validPrefixLen]
+    ) {
+      validPrefixLen++;
+    }
+    state.sbSelectedTileIds = state.sbSelectedTileIds.slice(0, validPrefixLen);
+    if (validPrefixLen < correctOrderIds.length) {
+      state.sbSelectedTileIds.push(correctOrderIds[validPrefixLen]);
+    }
+    renderSentenceBuilderTiles();
+  }
+
+  if (state.sbHintLevel >= 3 && state.sbInputStyle === 'type') {
+    state.sbRevealedCount = Math.min(nonPunct.length, state.sbRevealedCount + 2);
+  }
+
+  const lines = [];
+  // Step 1: Grammar Pattern
+  lines.push(`
+    <div class="sb-hint-line">
+      <span class="sb-hint-tag">Pattern</span>
+      <span><strong>${escapeHtml(currentItem.grammarPoint)}</strong> — ${escapeHtml(currentItem.english)}</span>
+    </div>
+  `);
+
+  // Step 2: Syllable initials skeleton (in Type mode)
+  if (state.sbInputStyle === 'type' && state.sbHintLevel >= 2 && nonPunct.length > 0) {
+    const skeleton = nonPunct.map((cd, idx) => {
+      if (idx < state.sbRevealedCount) {
+        return `<span class="sb-hint-revealed">${escapeHtml(cd.char)}(${escapeHtml(cd.pinyin)})</span>`;
+      }
+      const { base } = extractPinyinTone(cd.pinyin);
+      const first = base ? base[0] : '?';
+      return `${escapeHtml(first)}___`;
+    }).join(' ');
+    lines.push(`
+      <div class="sb-hint-line">
+        <span class="sb-hint-tag">Pinyin</span>
+        <span class="sb-hint-skeleton">${skeleton}</span>
+      </div>
+    `);
+  }
+
+  elements.sbHintBox.innerHTML = lines.join('');
+  elements.sbHintBox.style.display = 'flex';
+}
+
+function renderSentenceBuilderDiffGrid(charDetails, diffStatuses) {
+  if (!charDetails || charDetails.length === 0) return '';
+  let html = '<div class="sentence-char-group">';
+  charDetails.forEach((item, idx) => {
+    const isPunct = !item.pinyin || SB_PUNCT_REGEX.test(item.char);
+    let extraClass = isPunct ? ' char-punct' : '';
+    if (diffStatuses && !isPunct) {
+      const st = diffStatuses[idx];
+      if (st === 'match') extraClass += ' sb-char-match';
+      else if (st === 'tone_mismatch') extraClass += ' sb-char-tone';
+      else if (st === 'miss') extraClass += ' sb-char-miss';
+    }
+    html += `
+      <div class="char-unit${extraClass}">
+        <span class="char-hanzi">${escapeHtml(item.char)}</span>
+        ${item.pinyin ? `<span class="char-pinyin">${escapeHtml(item.pinyin)}</span>` : ''}
+      </div>
+    `;
+  });
+  html += '</div>';
+  return html;
+}
+
+function submitSentenceBuilderAnswer(currentItem, isReveal = false) {
+  if (state.isAnswerLocked) return;
+
+  let userAnswer = '';
+  if (!isReveal) {
+    if (state.sbInputStyle === 'tiles') {
+      const tileById = new Map(state.sbTiles.map(t => [t.id, t]));
+      userAnswer = state.sbSelectedTileIds.map(id => (tileById.get(id) ? tileById.get(id).hanzi : '')).join('');
+    } else {
+      userAnswer = (elements.sbTextInput ? elements.sbTextInput.value : '').trim();
+    }
+
+    if (!userAnswer) {
+      if (state.sbInputStyle === 'type' && elements.sbTextInput) {
+        elements.sbTextInput.focus();
+      }
+      return;
+    }
+  }
+
+  stopSentenceBuilderVoice();
+  state.isAnswerLocked = true;
+  const timeSpentMs = performance.now() - state.questionStartTime;
+
+  const grade = isReveal
+    ? { isCorrect: false, matchedCount: 0, toneMismatchCount: 0, totalCount: 0, hasExtraTokens: false, diffStatuses: null }
+    : gradeSentenceBuilderAnswer(userAnswer, currentItem, state.sbInputStyle === 'tiles' ? 'lenient' : state.sbToneMode);
+
+  const isCorrect = grade.isCorrect;
+
+  if (state.soundEnabled && currentItem.fullSentence) {
+    ttsEngine.speak(currentItem.fullSentence);
+  }
+
+  if (isCorrect) {
+    state.correctCount++;
+    state.streak++;
+    if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+    soundEngine.playCorrect();
+  } else {
+    state.wrongCount++;
+    state.streak = 0;
+    soundEngine.playWrong();
+  }
+
+  elements.hudStreak.textContent = state.streak;
+
+  // Lock inputs & highlight
+  if (elements.sbTextInput) {
+    elements.sbTextInput.disabled = true;
+    elements.sbTextInput.classList.add(isCorrect ? 'input-correct' : 'input-wrong');
+  }
+  const trayWrap = elements.sbTileTray ? elements.sbTileTray.closest('.sb-tile-tray-wrap') : null;
+  if (trayWrap && state.sbInputStyle === 'tiles') {
+    trayWrap.classList.add(isCorrect ? 'tray-correct' : 'tray-wrong');
+  }
+  if (state.sbInputStyle === 'tiles') {
+    renderSentenceBuilderTiles();
+  }
+  elements.sbControlsRow.style.display = 'none';
+
+  // Show character-by-character diff & full reveal
+  elements.sbRevealSentence.innerHTML = renderSentenceBuilderDiffGrid(currentItem.charDetails, grade.diffStatuses);
+  if (isReveal) {
+    elements.sbUserEcho.innerHTML = '<em>Answer revealed</em>';
+  } else {
+    const scoreSummary = !isCorrect && grade.totalCount > 0
+      ? ` (${grade.matchedCount}/${grade.totalCount} matched${grade.toneMismatchCount > 0 ? `, ${grade.toneMismatchCount} tone diff` : ''})`
+      : '';
+    elements.sbUserEcho.innerHTML = `You answered: <strong>${escapeHtml(userAnswer)}</strong>${escapeHtml(scoreSummary)}`;
+  }
+  elements.sbResultReveal.style.display = 'flex';
+
+  const resultRecord = {
+    item: currentItem,
+    isGrammar: true,
+    promptType: 'sentence_builder',
+    userChoice: userAnswer,
+    isCorrect,
+    timeSpentMs,
+    diffStatuses: grade.diffStatuses,
+    overridden: false
+  };
+  state.results.push(resultRecord);
+
+  // Feedback banner
+  elements.feedbackBanner.className = `feedback-banner-compact active ${isCorrect ? 'correct' : 'wrong'}`;
+  elements.feedbackIcon.textContent = isCorrect ? '✅' : '❌';
+  elements.feedbackTitle.textContent = isCorrect
+    ? 'Nice! Exact Match'
+    : (isReveal ? 'Answer Revealed' : (grade.toneMismatchCount > 0 && grade.matchedCount + grade.toneMismatchCount === grade.totalCount ? 'Right words, check tones!' : 'Not quite — compare above'));
+
+  const overrideBtnHtml = (!isCorrect && !isReveal)
+    ? `<div><button type="button" id="sbOverrideCorrectBtn" class="sb-override-btn">✓ My phrasing is also valid — Mark Correct</button></div>`
+    : '';
+
+  elements.feedbackDetails.innerHTML = `
+    <div class="feedback-grammar-rule"><strong>${escapeHtml(currentItem.grammarPoint)}</strong> (${escapeHtml(currentItem.pinyin)}) — ${escapeHtml(currentItem.explanation)}</div>
+    ${overrideBtnHtml}
+  `;
+
+  const overrideBtn = document.getElementById('sbOverrideCorrectBtn');
+  if (overrideBtn) {
+    overrideBtn.addEventListener('click', () => {
+      if (resultRecord.isCorrect) return;
+      resultRecord.isCorrect = true;
+      resultRecord.overridden = true;
+      state.wrongCount = Math.max(0, state.wrongCount - 1);
+      state.correctCount++;
+      state.streak++;
+      if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+      elements.hudStreak.textContent = state.streak;
+      soundEngine.playCorrect();
+
+      elements.feedbackBanner.className = 'feedback-banner-compact active correct';
+      elements.feedbackIcon.textContent = '✅';
+      elements.feedbackTitle.textContent = 'Marked as Correct';
+      overrideBtn.remove();
+    });
+  }
+}
+
+// Web Speech API (Mandarin Voice Input)
+function initSpeechRecognition() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec || !elements.sbMicBtn) return;
+
+  elements.sbMicBtn.style.display = 'flex';
+  const rec = new SpeechRec();
+  rec.lang = 'zh-TW';
+  rec.interimResults = true;
+  rec.continuous = false;
+
+  rec.onstart = () => {
+    state.sbIsListening = true;
+    elements.sbMicBtn.classList.add('listening');
+    elements.sbMicBtn.title = 'Listening... Click to stop';
+  };
+
+  rec.onresult = (event) => {
+    let transcript = '';
+    for (let i = 0; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    if (elements.sbTextInput && !state.isAnswerLocked) {
+      elements.sbTextInput.value = transcript;
+    }
+  };
+
+  rec.onerror = (e) => {
+    console.warn('Speech recognition error:', e.error);
+    state.sbIsListening = false;
+    elements.sbMicBtn.classList.remove('listening');
+    elements.sbMicBtn.title = 'Speak in Mandarin (zh-TW)';
+  };
+
+  rec.onend = () => {
+    state.sbIsListening = false;
+    elements.sbMicBtn.classList.remove('listening');
+    elements.sbMicBtn.title = 'Speak in Mandarin (zh-TW)';
+  };
+
+  state.sbSpeechRecognition = rec;
+}
+
+function toggleSentenceBuilderVoice() {
+  if (!state.sbSpeechRecognition || state.isAnswerLocked) return;
+  if (state.sbIsListening) {
+    stopSentenceBuilderVoice();
+  } else {
+    try {
+      state.sbSpeechRecognition.start();
+    } catch (e) {
+      console.warn('Could not start speech recognition:', e);
+    }
+  }
+}
+
+function stopSentenceBuilderVoice() {
+  if (state.sbSpeechRecognition && state.sbIsListening) {
+    try {
+      state.sbSpeechRecognition.stop();
+    } catch (e) {}
+  }
+  state.sbIsListening = false;
+  if (elements.sbMicBtn) {
+    elements.sbMicBtn.classList.remove('listening');
+  }
+}

@@ -22,7 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet">
   </noscript>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 
 <body class="dark-theme">
@@ -132,13 +132,40 @@
                 </div>
               </button>
 
-              <button type="button" class="mode-card-compact mode-full-span" data-mode="mixed">
+              <button type="button" class="mode-card-compact" data-mode="sentence_builder">
+                <span class="mode-c-icon">✍️</span>
+                <div class="mode-c-details">
+                  <div class="mode-c-title">Sentence Builder</div>
+                  <div class="mode-c-sub">English → Hanzi, Pinyin, or Tiles</div>
+                </div>
+              </button>
+
+              <button type="button" class="mode-card-compact" data-mode="mixed">
                 <span class="mode-c-icon">⚡</span>
                 <div class="mode-c-details">
                   <div class="mode-c-title">Mixed Mastery Round</div>
-                  <div class="mode-c-sub">Random combination of Photos, Vocab, and Grammar</div>
+                  <div class="mode-c-sub">Photos, Vocab, and Grammar mix</div>
                 </div>
               </button>
+            </div>
+          </div>
+
+          <!-- Sentence Builder Sub-Options (Visible when Sentence Builder mode is active) -->
+          <div class="settings-compact-row sb-setup-options" id="sbSetupOptions" style="display: none;">
+            <div class="form-group-compact">
+              <div class="section-label">RESPONSE STYLE</div>
+              <div class="chips-group-compact" id="sbInputStyleChips">
+                <button type="button" class="chip-btn-c active" data-sb-style="type">⌨️ Type</button>
+                <button type="button" class="chip-btn-c" data-sb-style="tiles">🧩 Tiles</button>
+              </div>
+            </div>
+
+            <div class="form-group-compact" id="sbToneCheckGroup">
+              <div class="section-label">PINYIN TONES</div>
+              <div class="chips-group-compact" id="sbToneModeChips">
+                <button type="button" class="chip-btn-c active" data-sb-tone="lenient">Lenient</button>
+                <button type="button" class="chip-btn-c" data-sb-tone="strict">Strict (1–4)</button>
+              </div>
             </div>
           </div>
 
@@ -159,8 +186,8 @@
               <div class="section-label">PINYIN</div>
               <div class="chips-group-compact" id="pinyinChips">
                 <button type="button" class="chip-btn-c" data-pinyin="always">Always</button>
+                <button type="button" class="chip-btn-c" data-pinyin="on-hover">On Mouseover</button>
                 <button type="button" class="chip-btn-c active" data-pinyin="on-answer">On Answer</button>
-                <button type="button" class="chip-btn-c" data-pinyin="hidden">Hidden</button>
               </div>
             </div>
           </div>
@@ -288,6 +315,85 @@
             </button>
           </div>
 
+          <!-- Sentence Builder Prompt Container (English -> Chinese Production) -->
+          <div id="sentenceBuilderContainer" class="sb-prompt-wrapper" style="display: none;">
+            <div class="grammar-header-row sb-header-row">
+              <span class="prompt-mode-tag-c" id="sbBookLessonTag">BOOK 1 • LESSON 1</span>
+              <div class="sb-header-right">
+                <div class="sb-inline-mode-toggle" id="sbInlineModeToggle" title="Switch response style">
+                  <button type="button" class="sb-mini-toggle active" data-sb-style="type">⌨️ Type</button>
+                  <button type="button" class="sb-mini-toggle" data-sb-style="tiles">🧩 Tiles</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sb-english-prompt" id="sbEnglishPrompt">
+              Does Mr. Wang want or not want to drink coffee?
+            </div>
+
+            <!-- Progressive Hint Display -->
+            <div class="sb-hint-box" id="sbHintBox" style="display: none;"></div>
+
+            <!-- Answer Diff / Full Reveal Display (Shown after submitting) -->
+            <div class="sb-result-reveal" id="sbResultReveal" style="display: none;">
+              <div class="sb-reveal-sentence" id="sbRevealSentence"></div>
+              <div class="sb-reveal-meta-row">
+                <div class="sb-user-echo" id="sbUserEcho"></div>
+                <button type="button" id="sbAudioBtn" class="audio-circle-btn-c" title="Listen Sentence">🔊</button>
+              </div>
+            </div>
+
+            <!-- Type Input Area (Hanzi, Pinyin, Mixed, or Voice) -->
+            <div class="sb-type-area" id="sbTypeArea">
+              <div class="sb-input-row">
+                <input
+                  type="text"
+                  id="sbTextInput"
+                  class="sb-text-input"
+                  placeholder="Type Hanzi or Pinyin (e.g. wo yao he kafei)..."
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+                <button type="button" id="sbMicBtn" class="sb-mic-btn" title="Speak in Mandarin (zh-TW)" aria-label="Speak answer" style="display: none;">
+                  🎤
+                </button>
+              </div>
+              <div class="sb-input-subhint" id="sbInputSubhint">
+                Accepts Traditional Hanzi, Pinyin (with or without spaces), or mixed!
+              </div>
+            </div>
+
+            <!-- Word Tiles Area -->
+            <div class="sb-tiles-area" id="sbTilesArea" style="display: none;">
+              <div class="sb-tile-tray-wrap">
+                <div class="sb-tile-tray" id="sbTileTray" aria-label="Your assembled sentence">
+                  <span class="sb-tray-placeholder">Tap word tiles below to build the Chinese sentence...</span>
+                </div>
+                <button type="button" id="sbTileClearBtn" class="sb-tray-clear-btn" title="Clear tiles" style="display: none;">✕ Clear</button>
+              </div>
+              <div class="sb-tile-bank" id="sbTileBank">
+                <!-- Shuffled word tiles dynamically inserted -->
+              </div>
+            </div>
+
+            <!-- Controls Row -->
+            <div class="sb-controls-row" id="sbControlsRow">
+              <div class="sb-controls-left">
+                <button type="button" id="sbHintBtn" class="sb-ghost-btn" title="Get a hint">
+                  💡 Hint
+                </button>
+                <button type="button" id="sbRevealBtn" class="sb-ghost-btn" title="Show answer">
+                  👁️ Reveal
+                </button>
+              </div>
+              <button type="button" id="sbCheckBtn" class="sb-submit-btn">
+                Check Answer ↵
+              </button>
+            </div>
+          </div>
+
           <!-- Instruction -->
           <div class="prompt-instruction-c" id="promptInstruction">
             Select the correct option:
@@ -310,7 +416,7 @@
         </div>
 
         <!-- Shortcuts Hint -->
-        <div class="keyboard-hints-compact">
+        <div class="keyboard-hints-compact" id="keyboardHintsCompact">
           <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> to pick • <kbd>Space</kbd> next</span>
         </div>
       </section>
@@ -638,10 +744,10 @@
   </div>
 
   <!-- Scripts -->
-  <script src="lesson_metadata.js?v=3"></script>
-  <script src="vocab_data.js?v=3"></script>
-  <script src="grammar_data.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="lesson_metadata.js?v=4"></script>
+  <script src="vocab_data.js?v=4"></script>
+  <script src="grammar_data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 
 </html>
