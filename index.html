@@ -340,10 +340,15 @@
 
             <!-- Answer Diff / Full Reveal Display (Shown after submitting) -->
             <div class="sb-result-reveal" id="sbResultReveal" style="display: none;">
-              <div class="sb-reveal-sentence" id="sbRevealSentence"></div>
+              <div class="sb-reveal-sentence-row">
+                <div class="sb-reveal-sentence" id="sbRevealSentence"></div>
+                <div class="sb-reveal-actions">
+                  <button type="button" id="sbCopyBtn" class="sb-copy-btn" title="Copy Chinese characters">📋 Copy</button>
+                  <button type="button" id="sbAudioBtn" class="audio-circle-btn-c" title="Listen Sentence">🔊</button>
+                </div>
+              </div>
               <div class="sb-reveal-meta-row">
                 <div class="sb-user-echo" id="sbUserEcho"></div>
-                <button type="button" id="sbAudioBtn" class="audio-circle-btn-c" title="Listen Sentence">🔊</button>
               </div>
             </div>
 

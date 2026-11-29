@@ -3265,10 +3265,28 @@ body.light-theme .sb-result-reveal {
   background: rgba(15, 23, 42, 0.04);
 }
 
+.sb-reveal-sentence-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .sb-reveal-sentence {
+  flex: 1;
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+.sb-reveal-actions .audio-circle-btn-c {
+  position: static;
+  top: auto;
+  right: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .sb-reveal-meta-row {
@@ -3289,6 +3307,47 @@ body.light-theme .sb-result-reveal {
 
 .sb-user-echo strong {
   color: var(--text-primary);
+}
+
+.sb-reveal-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.sb-copy-btn {
+  height: 32px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  transition: all var(--transition-fast);
+}
+
+.sb-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-glass-bright);
+}
+
+.sb-copy-btn.copied {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+body.light-theme .sb-copy-btn {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+body.light-theme .sb-copy-btn:hover {
+  background: rgba(15, 23, 42, 0.08);
 }
 
 .char-unit.sb-char-match .char-hanzi {

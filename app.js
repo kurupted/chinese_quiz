@@ -401,6 +401,7 @@ const elements = {
   sbResultReveal: document.getElementById('sbResultReveal'),
   sbRevealSentence: document.getElementById('sbRevealSentence'),
   sbUserEcho: document.getElementById('sbUserEcho'),
+  sbCopyBtn: document.getElementById('sbCopyBtn'),
   sbAudioBtn: document.getElementById('sbAudioBtn'),
   sbTypeArea: document.getElementById('sbTypeArea'),
   sbTextInput: document.getElementById('sbTextInput'),
@@ -1075,6 +1076,50 @@ function bindEvents() {
       if (state.isAnswerLocked) return;
       state.sbSelectedTileIds = [];
       renderSentenceBuilderTiles();
+    });
+  }
+
+  if (elements.sbCopyBtn) {
+    let copyResetTimer = null;
+    elements.sbCopyBtn.addEventListener('click', async () => {
+      const currentQ = state.roundItems[state.currentIndex];
+      const text = currentQ && currentQ.fullSentence ? currentQ.fullSentence : '';
+      if (!text) return;
+
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(ta);
+      }
+
+      if (copied) {
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+        elements.sbCopyBtn.textContent = '✓ Copied';
+        elements.sbCopyBtn.classList.add('copied');
+        copyResetTimer = setTimeout(() => {
+          elements.sbCopyBtn.textContent = '📋 Copy';
+          elements.sbCopyBtn.classList.remove('copied');
+        }, 1500);
+      }
     });
   }
 
@@ -3887,6 +3932,9 @@ function loadSentenceBuilderQuestion(currentItem) {
   elements.sbResultReveal.style.display = 'none';
   elements.sbRevealSentence.innerHTML = '';
   elements.sbUserEcho.innerHTML = '';
+  if (elements.sbInlineModeToggle) {
+    elements.sbInlineModeToggle.style.display = '';
+  }
 
   elements.sbControlsRow.style.display = 'flex';
   elements.sbHintBtn.disabled = false;
@@ -3938,7 +3986,9 @@ function renderSentenceBuilderTiles() {
   // Render Tray (placed tiles support click-to-remove AND drag-to-reorder)
   elements.sbTileTray.innerHTML = '';
   if (state.sbSelectedTileIds.length === 0) {
-    elements.sbTileTray.innerHTML = '<span class="sb-tray-placeholder">Tap word tiles below to build the Chinese sentence...</span>';
+    elements.sbTileTray.innerHTML = state.isAnswerLocked
+      ? '<span class="sb-tray-placeholder">No tiles placed</span>'
+      : '<span class="sb-tray-placeholder">Tap word tiles below to build the Chinese sentence...</span>';
     if (elements.sbTileClearBtn) elements.sbTileClearBtn.style.display = 'none';
   } else {
     if (elements.sbTileClearBtn) elements.sbTileClearBtn.style.display = state.isAnswerLocked ? 'none' : 'inline-flex';
@@ -4245,13 +4295,21 @@ function submitSentenceBuilderAnswer(currentItem, isReveal = false) {
     elements.sbTextInput.classList.add(isCorrect ? 'input-correct' : 'input-wrong');
   }
   const trayWrap = elements.sbTileTray ? elements.sbTileTray.closest('.sb-tile-tray-wrap') : null;
-  if (trayWrap && state.sbInputStyle === 'tiles') {
-    trayWrap.classList.add(isCorrect ? 'tray-correct' : 'tray-wrong');
-  }
-  if (state.sbInputStyle === 'tiles') {
-    renderSentenceBuilderTiles();
+  if (isReveal) {
+    if (elements.sbTilesArea) elements.sbTilesArea.style.display = 'none';
+    if (elements.sbTypeArea) elements.sbTypeArea.style.display = 'none';
+  } else {
+    if (trayWrap && state.sbInputStyle === 'tiles') {
+      trayWrap.classList.add(isCorrect ? 'tray-correct' : 'tray-wrong');
+    }
+    if (state.sbInputStyle === 'tiles') {
+      renderSentenceBuilderTiles();
+    }
   }
   elements.sbControlsRow.style.display = 'none';
+  if (elements.sbInlineModeToggle) {
+    elements.sbInlineModeToggle.style.display = 'none';
+  }
 
   // Show character-by-character diff & full reveal
   elements.sbRevealSentence.innerHTML = renderSentenceBuilderDiffGrid(currentItem.charDetails, grade.diffStatuses);
