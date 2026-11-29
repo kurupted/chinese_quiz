@@ -1929,6 +1929,33 @@ body.light-theme .grammar-explanation-box {
   flex: 1;
 }
 
+.grammar-example-lines .sentence-char-group {
+  justify-content: flex-start;
+  gap: 0.25rem 0.35rem;
+  margin-bottom: 0.25rem;
+}
+
+.grammar-example-lines .char-unit {
+  min-width: 1.3rem;
+}
+
+.grammar-example-lines .char-hanzi {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.grammar-example-lines .char-pinyin {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #94a3b8;
+  margin-top: 0.12rem;
+}
+
+body.light-theme .grammar-example-lines .char-pinyin {
+  color: #64748b;
+}
+
 .grammar-example-zh {
   font-family: var(--font-zh);
   font-size: 1.05rem;
@@ -1977,6 +2004,34 @@ body.light-theme .grammar-example-en {
   background: var(--accent-primary);
   border-color: var(--accent-primary);
   transform: scale(1.1);
+}
+
+.grammar-examples-toggle {
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-glass-bright);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--accent-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.grammar-examples-toggle:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--accent-secondary);
+}
+
+body.light-theme .grammar-examples-toggle {
+  background: rgba(15, 23, 42, 0.03);
+  color: #0284c7;
+}
+
+body.light-theme .grammar-examples-toggle:hover {
+  background: rgba(15, 23, 42, 0.06);
 }
 
 /* ==========================================================================

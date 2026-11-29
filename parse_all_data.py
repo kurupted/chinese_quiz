@@ -305,6 +305,14 @@ def parse_all():
         except Exception as e:
             print("Notice: could not load grammar_translations.json", e)
 
+    extra_grammar_examples = {}
+    if os.path.exists('textbook2_grammar_examples.json'):
+        try:
+            with open('textbook2_grammar_examples.json', 'r', encoding='utf-8') as f:
+                extra_grammar_examples = json.load(f)
+        except Exception as e:
+            print("Notice: could not load textbook2_grammar_examples.json", e)
+
     for b in books:
         book_num = b["book"]
         filename = b["filename"]
@@ -398,6 +406,7 @@ def parse_all():
                     example_objects = []
                     example_trans_list = []
                     next_gp_id = len(all_grammar) + 1
+                    seen_norm = {re.sub(r'[\s，。！？、,!?.;:…—（）()「」『』：；]+', '', ex) for ex in raw_examples}
                     for ex_idx, ex in enumerate(raw_examples):
                         pyn = format_sentence_pinyin(ex)
                         chars = get_sentence_char_details(ex)
@@ -409,6 +418,25 @@ def parse_all():
                             "charDetails": chars
                         })
                         example_trans_list.append(trans)
+
+                    for extra in extra_grammar_examples.get(str(next_gp_id), []):
+                        ex = extra.get("chinese", "").strip()
+                        trans = extra.get("english", "").strip()
+                        if not ex or not trans:
+                            continue
+                        norm = re.sub(r'[\s，。！？、,!?.;:…—（）()「」『』：；]+', '', ex)
+                        if norm in seen_norm:
+                            continue
+                        seen_norm.add(norm)
+                        raw_examples.append(ex)
+                        example_objects.append({
+                            "chinese": ex,
+                            "pinyin": format_sentence_pinyin(ex),
+                            "english": trans,
+                            "charDetails": get_sentence_char_details(ex)
+                        })
+                        example_trans_list.append(trans)
+
                     all_grammar.append({
                         "id": next_gp_id,
                         "book": book_num,

@@ -1755,24 +1755,73 @@ async function startRound(isRetryMistakes = false) {
         alert('No sentences found for your selection. Please select at least one lesson.');
         return;
       }
-      const questions = [];
+
+      // Group valid questions by chapter -> grammar point so sampling is balanced across chapters and grammar rules
+      const chapterBuckets = new Map();
+      let totalAvailable = 0;
+
       grammarPool.forEach(g => {
-        if (g.exampleDetails && g.exampleDetails.length > 0) {
-          g.exampleDetails.forEach((exDetail, exIdx) => {
-            const trans = exDetail.english || (g.exampleTranslations && g.exampleTranslations[exIdx]) || '';
-            if (exDetail.chinese && trans) {
-              questions.push(createSentenceBuilderQuestion(g, exDetail.chinese, exDetail.pinyin, exDetail.charDetails, trans));
-            }
-          });
+        if (!g.exampleDetails || g.exampleDetails.length === 0) return;
+        const gpQuestions = [];
+        g.exampleDetails.forEach((exDetail, exIdx) => {
+          const trans = exDetail.english || (g.exampleTranslations && g.exampleTranslations[exIdx]) || '';
+          if (exDetail.chinese && trans) {
+            gpQuestions.push(createSentenceBuilderQuestion(g, exDetail.chinese, exDetail.pinyin, exDetail.charDetails, trans));
+          }
+        });
+        if (gpQuestions.length === 0) return;
+
+        const chapterKey = `${g.book}-${g.chapter}`;
+        if (!chapterBuckets.has(chapterKey)) {
+          chapterBuckets.set(chapterKey, []);
         }
+        chapterBuckets.get(chapterKey).push({
+          questions: shuffleArray(gpQuestions)
+        });
+        totalAvailable += gpQuestions.length;
       });
-      if (questions.length === 0) {
+
+      if (totalAvailable === 0) {
         alert('No translated example sentences found for your selection.');
         return;
       }
-      const shuffled = shuffleArray(questions);
-      const count = state.questionCount === 'all' ? shuffled.length : Math.min(state.questionCount, shuffled.length);
-      itemsToPlay = shuffled.slice(0, count);
+
+      // Track a shuffled turn queue of grammar points per chapter so each rule in a chapter is sampled evenly
+      const chapters = Array.from(chapterBuckets.values()).map(gpList => ({
+        gpList,
+        queue: shuffleArray([...gpList])
+      }));
+
+      const targetCount = state.questionCount === 'all' ? totalAvailable : Math.min(state.questionCount, totalAvailable);
+      const selected = [];
+
+      while (selected.length < targetCount && chapters.length > 0) {
+        const roundChapters = shuffleArray([...chapters]);
+        for (let i = 0; i < roundChapters.length && selected.length < targetCount; i++) {
+          const ch = roundChapters[i];
+          if (ch.queue.length === 0) {
+            const nonEmpty = ch.gpList.filter(gp => gp.questions.length > 0);
+            if (nonEmpty.length === 0) continue;
+            ch.queue = shuffleArray([...nonEmpty]);
+          }
+          const gp = ch.queue.pop();
+          if (gp && gp.questions.length > 0) {
+            selected.push(gp.questions.pop());
+          }
+          // Prune exhausted grammar points and chapters
+          if (gp && gp.questions.length === 0) {
+            ch.gpList = ch.gpList.filter(item => item.questions.length > 0);
+            ch.queue = ch.queue.filter(item => item.questions.length > 0);
+          }
+        }
+        for (let j = chapters.length - 1; j >= 0; j--) {
+          if (chapters[j].gpList.length === 0) {
+            chapters.splice(j, 1);
+          }
+        }
+      }
+
+      itemsToPlay = selected;
 
     } else if (state.mode === 'photo') {
       let pool = getFilteredPool().filter(item => item.isVisual || item.localImage || item.photoUrl);
@@ -3154,20 +3203,25 @@ function renderGrammarExplorer(reset = true, minRenderCount = null) {
     card.dataset.grammarId = item.id;
 
     // Build example items
-    let examplesHtml = '';
+    let exampleItems = [];
     if (item.exampleDetails && item.exampleDetails.length > 0) {
-      examplesHtml = item.exampleDetails.map(ex => `
+      exampleItems = item.exampleDetails.map(ex => {
+        const sentenceHtml = (ex.charDetails && ex.charDetails.length > 0)
+          ? renderSentenceBuilderDiffGrid(ex.charDetails, null)
+          : `<div class="grammar-example-zh">${escapeHtml(ex.chinese)}</div>
+             <div class="grammar-example-pinyin">${escapeHtml(ex.pinyin)}</div>`;
+        return `
         <div class="grammar-example-item">
           <div class="grammar-example-lines">
-            <div class="grammar-example-zh">${escapeHtml(ex.chinese)}</div>
-            <div class="grammar-example-pinyin">${escapeHtml(ex.pinyin)}</div>
+            ${sentenceHtml}
             ${ex.english ? `<div class="grammar-example-en">“${escapeHtml(ex.english)}”</div>` : ''}
           </div>
           <button type="button" class="grammar-example-audio" title="Listen" data-sentence="${escapeHtml(ex.chinese)}">🔊</button>
         </div>
-      `).join('');
+      `;
+      });
     } else if (item.examples && item.examples.length > 0) {
-      examplesHtml = item.examples.map((ex, exIdx) => {
+      exampleItems = item.examples.map((ex, exIdx) => {
         const trans = (item.exampleTranslations && item.exampleTranslations[exIdx]) || '';
         return `
         <div class="grammar-example-item">
@@ -3178,8 +3232,15 @@ function renderGrammarExplorer(reset = true, minRenderCount = null) {
           <button type="button" class="grammar-example-audio" title="Listen" data-sentence="${escapeHtml(ex)}">🔊</button>
         </div>
       `;
-      }).join('');
+      });
     }
+
+    const visibleExamplesHtml = exampleItems.slice(0, 3).join('');
+    const extraExamples = exampleItems.slice(3);
+    const extraExamplesHtml = extraExamples.length > 0
+      ? `<div class="grammar-examples-extra" hidden>${extraExamples.join('')}</div>
+         <button type="button" class="grammar-examples-toggle" data-extra-count="${extraExamples.length}" aria-expanded="false">Show ${extraExamples.length} more</button>`
+      : '';
 
     card.innerHTML = `
       <div class="grammar-card-header">
@@ -3197,11 +3258,12 @@ function renderGrammarExplorer(reset = true, minRenderCount = null) {
         <div class="grammar-explanation-box">${escapeHtml(item.explanation)}</div>
       ` : ''}
 
-      ${examplesHtml ? `
+      ${exampleItems.length > 0 ? `
         <div class="grammar-examples-container">
           <div class="grammar-examples-label">Example Sentences</div>
           <div class="grammar-examples-list">
-            ${examplesHtml}
+            ${visibleExamplesHtml}
+            ${extraExamplesHtml}
           </div>
         </div>
       ` : ''}
@@ -3215,6 +3277,24 @@ function renderGrammarExplorer(reset = true, minRenderCount = null) {
         if (sentence) ttsEngine.speak(sentence, { force: true });
       });
     });
+
+    const toggleBtn = card.querySelector('.grammar-examples-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const extraWrap = card.querySelector('.grammar-examples-extra');
+        if (!extraWrap) return;
+        const isHidden = extraWrap.hasAttribute('hidden');
+        if (isHidden) {
+          extraWrap.removeAttribute('hidden');
+          toggleBtn.textContent = 'Show less';
+          toggleBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          extraWrap.setAttribute('hidden', '');
+          toggleBtn.textContent = `Show ${toggleBtn.dataset.extraCount} more`;
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
 
     fragment.appendChild(card);
   });
