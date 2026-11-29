@@ -5,6 +5,7 @@ from pypinyin import pinyin, Style, load_phrases_dict, load_single_dict
 
 load_single_dict({
     ord('著'): 'zhe',
+    ord('誰'): 'shéi',
 })
 
 load_phrases_dict({

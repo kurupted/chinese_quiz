@@ -3783,12 +3783,12 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "誰的手機不能照相？",
-        "pinyin": "shuí de shǒu jī bù néng zhào xiàng？",
+        "pinyin": "shéi de shǒu jī bù néng zhào xiàng？",
         "english": "Whose mobile phone cannot take photos?",
         "charDetails": [
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "的",
@@ -13964,12 +13964,12 @@ const GRAMMAR_DATA = [
     "exampleDetails": [
       {
         "chinese": "誰都喜歡旅行。",
-        "pinyin": "shuí dōu xǐ huān lǚ xíng。",
+        "pinyin": "shéi dōu xǐ huān lǚ xíng。",
         "english": "Anyone likes traveling (Everyone likes traveling).",
         "charDetails": [
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "都",
@@ -14102,12 +14102,12 @@ const GRAMMAR_DATA = [
     "exampleDetails": [
       {
         "chinese": "誰也不喜歡。",
-        "pinyin": "shuí yě bù xǐ huān。",
+        "pinyin": "shéi yě bù xǐ huān。",
         "english": "Whoever also doesn't like [it] (No one likes it).",
         "charDetails": [
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "也",
@@ -16098,7 +16098,7 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "我昨天沒跟誰去看電影。",
-        "pinyin": "wǒ zuó tiān méi gēn shuí qù kàn diàn yǐng。",
+        "pinyin": "wǒ zuó tiān méi gēn shéi qù kàn diàn yǐng。",
         "english": "Yesterday I didn't go watch a movie with anyone [in particular].",
         "charDetails": [
           {
@@ -16123,7 +16123,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "去",
@@ -29548,7 +29548,7 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "他是誰，我還沒想起來。",
-        "pinyin": "tā shì shuí， wǒ hái méi xiǎng qǐ lái。",
+        "pinyin": "tā shì shéi， wǒ hái méi xiǎng qǐ lái。",
         "english": "Who is he? I still can't remember.",
         "charDetails": [
           {
@@ -29561,7 +29561,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "，",
@@ -56373,7 +56373,7 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "半夜三點太早了，誰也起不來。",
-        "pinyin": "bàn yè sān diǎn tài zǎo le， shuí yě qǐ bù lái。",
+        "pinyin": "bàn yè sān diǎn tài zǎo le， shéi yě qǐ bù lái。",
         "english": "3:00 a.m. is too early for anybody to get up.",
         "charDetails": [
           {
@@ -56410,7 +56410,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "也",
@@ -66218,12 +66218,12 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "誰都吃得起台灣小吃。",
-        "pinyin": "shuí dōu chī de qǐ tái wān xiǎo chī。",
+        "pinyin": "shéi dōu chī de qǐ tái wān xiǎo chī。",
         "english": "Anyone can afford eating Taiwanese delicacies.",
         "charDetails": [
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "都",
@@ -67003,7 +67003,7 @@ const GRAMMAR_DATA = [
     "exampleDetails": [
       {
         "chinese": "你要看久一點才看得出來是誰。",
-        "pinyin": "nǐ yào kàn jiǔ yī diǎn cái kàn de chū lái shì shuí。",
+        "pinyin": "nǐ yào kàn jiǔ yī diǎn cái kàn de chū lái shì shéi。",
         "english": "You need to look a bit longer, only then can [you] tell who it is.",
         "charDetails": [
           {
@@ -67056,7 +67056,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "。",
@@ -67172,7 +67172,7 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "這張三十年以前的照片，你得看久一點，才能看出來是誰。",
-        "pinyin": "zhè zhāng sān shí nián yǐ qián de zhào piàn， nǐ dé kàn jiǔ yī diǎn， cái néng kàn chū lái shì shuí。",
+        "pinyin": "zhè zhāng sān shí nián yǐ qián de zhào piàn， nǐ dé kàn jiǔ yī diǎn， cái néng kàn chū lái shì shéi。",
         "english": "You need to look awhile to figure out who the person in this 30-year-old picture is.",
         "charDetails": [
           {
@@ -67273,7 +67273,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "。",
@@ -88023,7 +88023,7 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "我的手機被誰拿走了？",
-        "pinyin": "wǒ de shǒu jī bèi shuí ná zǒu le？",
+        "pinyin": "wǒ de shǒu jī bèi shéi ná zǒu le？",
         "english": "Who took my cell phone away?",
         "charDetails": [
           {
@@ -88048,7 +88048,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "拿",
@@ -88196,7 +88196,7 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "他告訴大家他決定留在這裡，誰也罵不走他。",
-        "pinyin": "tā gào sù dà jiā tā jué dìng liú zài zhè lǐ， shuí yě mà bù zǒu tā。",
+        "pinyin": "tā gào sù dà jiā tā jué dìng liú zài zhè lǐ， shéi yě mà bù zǒu tā。",
         "english": "He told everyone that he has decided to stay, so no matter who tells him off it's no use.",
         "charDetails": [
           {
@@ -88253,7 +88253,7 @@ const GRAMMAR_DATA = [
           },
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "也",
@@ -100086,12 +100086,12 @@ const GRAMMAR_DATA = [
       },
       {
         "chinese": "誰都會做義大利菜，連王老師也會。",
-        "pinyin": "shuí dōu huì zuò yì dà lì cài， lián wáng lǎo shī yě huì。",
+        "pinyin": "shéi dōu huì zuò yì dà lì cài， lián wáng lǎo shī yě huì。",
         "english": "Anyone can cook Italian food; even Teacher Wang can.",
         "charDetails": [
           {
             "char": "誰",
-            "pinyin": "shuí"
+            "pinyin": "shéi"
           },
           {
             "char": "都",
